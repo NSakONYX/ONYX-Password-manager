@@ -1,4 +1,3 @@
-import sqlite3
 import time
 from getpass import getpass
 
@@ -462,13 +461,13 @@ class OnyxApp:
             for entry_id, enc_pass in encrypted_entries
         ]
 
-        new_auth_hash, new_auth_salt, new_enc_salt = (
+        new_auth_salt, new_auth_hash, new_enc_salt = (
             self.crypto.create_master_credentials(new_password)
         )
 
         new_crypto = CryptoEngine()
         if not new_crypto.authenticate(
-            new_password, new_auth_hash, new_auth_salt, new_enc_salt
+            new_password, new_auth_salt, new_auth_hash, new_enc_salt
         ):
             return False
 
@@ -477,14 +476,12 @@ class OnyxApp:
             for entry_id, plain_pass in decrypted_entries
         ]
 
-        try:
-            self.db.update_master_and_vault(
-                new_auth_hash,
-                new_auth_salt,
-                new_enc_salt,
-                reencrypted_entries,
-            )
-        except sqlite3.Error:
+        if not self.db.update_master_and_vault(
+            new_auth_salt,
+            new_auth_hash,
+            new_enc_salt,
+            reencrypted_entries,
+        ):
             return False
 
         self.crypto = new_crypto
@@ -512,9 +509,9 @@ class OnyxApp:
                         TerminalUI.pause()
                         break
 
-                    auth_hash, auth_salt, enc_salt = creds
+                    auth_salt, auth_hash, enc_salt = creds
                     if not CryptoEngine().authenticate(
-                        old_pass, auth_hash, auth_salt, enc_salt
+                        old_pass, auth_salt, auth_hash, enc_salt
                     ):
                         TerminalUI.show_error("Nieprawidłowe obecne hasło.")
                         TerminalUI.pause()
@@ -543,6 +540,7 @@ class OnyxApp:
             case _:
                 pass
 
+        TerminalUI.clear_screen()
         """
         #TODO: 
         === USTAWIENIA ===
@@ -555,6 +553,3 @@ class OnyxApp:
         [7] Dead man switch
         [0] Powrót
         """
-
-        TerminalUI.pause()
-        TerminalUI.clear_screen()

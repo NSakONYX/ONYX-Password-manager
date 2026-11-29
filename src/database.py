@@ -180,22 +180,26 @@ class Database:
 
     def update_master_and_vault(
         self,
-        auth_hash: bytes,
         auth_salt: bytes,
+        auth_hash: bytes,
         enc_salt: bytes,
         reencrypted_entries: list[tuple[bytes, int]],
-    ) -> None:
-        """Atomowo aktualizuje dane mastera i wszystkie przeliczone wpisy w jednej transakcji."""
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                """
-                UPDATE master_secrets
-                SET auth_hash = ?, auth_salt = ?, enc_salt = ?
-                """,
-                (auth_hash, auth_salt, enc_salt),
-            )
-            cursor.executemany(
-                "UPDATE vault SET encrypted_password = ? WHERE id = ?",
-                reencrypted_entries,
-            )
+    ) -> bool:
+        """Atomowo aktualizuje dane mastera i wszystkie przeliczone wpisy."""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    """
+                    UPDATE master_secrets
+                    SET auth_salt = ?, auth_hash = ?, enc_salt = ?
+                    """,
+                    (auth_salt, auth_hash, enc_salt),
+                )
+                cursor.executemany(
+                    "UPDATE vault SET encrypted_password = ? WHERE id = ?",
+                    reencrypted_entries,
+                )
+            return True
+        except sqlite3.Error:
+            return False
