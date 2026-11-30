@@ -84,6 +84,15 @@ class Database:
         finally:
             conn.close()
 
+    def get_all_full_entries(self) -> list[tuple[str, str, bytes]]:
+        """Pobiera wszystkie wpisy (serwis, login, zaszyfrowane hasło) do eksportu."""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT service, login, encrypted_password FROM vault ORDER BY id"
+            )
+            return cursor.fetchall()
+
     def get_all_services(self) -> list[tuple[int, str, str]]:
         """Zwraca wszystkie zapisane serwisy w tabeli vault wraz z ich id oraz loginem."""
         with sqlite3.connect(self.db_path) as conn:
