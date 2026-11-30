@@ -1,3 +1,5 @@
+import csv
+import json
 import time
 from datetime import datetime
 from getpass import getpass
@@ -486,6 +488,97 @@ class OnyxApp:
         self.crypto = new_crypto
         return True
 
+    def _export_data(self) -> None:
+        """Eksportuje odszyfrowane wpisy ze skarbca do pliku JSON lub CSV."""
+        TerminalUI.clear_screen()
+        TerminalUI.show_info("Eksport danych ze skarbca")
+        print(
+            f"{TerminalUI.YELLOW}UWAGA: Plik eksportu będzie zawierał hasła jawnym tekstem (plaintext)!{TerminalUI.RESET}\n"
+        )
+        print(f"{TerminalUI.PURPLE}[1] {TerminalUI.RESET}Eksport do JSON")
+        print(f"{TerminalUI.PURPLE}[2] {TerminalUI.RESET}Eksport do CSV")
+        print(f"{TerminalUI.PURPLE}[Enter] {TerminalUI.RESET}Powrót\n")
+
+        fmt_choice = input(
+            f"{TerminalUI.GRAY}Wybierz format eksportu: {TerminalUI.RESET}"
+        ).strip()
+
+        if not fmt_choice:
+            return
+        if fmt_choice not in ("1", "2"):
+            TerminalUI.show_error("Nieprawidłowy wybór formatu.")
+            TerminalUI.pause()
+            return
+
+        password = TerminalUI.get_password(
+            "Potwierdź hasłem głównym (Enter aby anulować): "
+        )
+        if not password:
+            return
+
+        creds = self.db.get_master_credentials()
+        if not creds:
+            TerminalUI.show_error("Błąd odczytu danych z bazy.")
+            TerminalUI.pause()
+            return
+
+        auth_salt, auth_hash, enc_salt = creds
+        if not CryptoEngine().authenticate(password, auth_salt, auth_hash, enc_salt):
+            TerminalUI.show_error("Nieprawidłowe hasło główne.")
+            TerminalUI.pause()
+            return
+
+        entries = self.db.get_all_full_entries()
+        if not entries:
+            TerminalUI.show_info("Skarbiec jest pusty — brak danych do eksportu.")
+            TerminalUI.pause()
+            return
+
+        folder_input = (
+            input(
+                f"{TerminalUI.PURPLE}Folder docelowy (Enter = 'exports/', 'q' = anuluj): {TerminalUI.RESET}"
+            )
+            .strip()
+            .strip("\"'")
+        )
+        if folder_input.lower() == "q":
+            return
+
+        export_dir = (
+            Path(folder_input).expanduser() if folder_input else Path("exports")
+        )
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        ext = "json" if fmt_choice == "1" else "csv"
+        export_path = export_dir / f"onyx_export_{timestamp}.{ext}"
+
+        decrypted_entries = [
+            {
+                "service": service,
+                "login": login,
+                "password": self.crypto.decrypt_data(enc_pass),
+            }
+            for service, login, enc_pass in entries
+        ]
+
+        try:
+            export_dir.mkdir(parents=True, exist_ok=True)
+            if ext == "json":
+                with open(export_path, "w", encoding="utf-8") as file:
+                    json.dump(decrypted_entries, file, indent=4, ensure_ascii=False)
+            else:
+                with open(export_path, "w", encoding="utf-8", newline="") as file:
+                    writer = csv.DictWriter(
+                        file, fieldnames=["service", "login", "password"]
+                    )
+                    writer.writeheader()
+                    writer.writerows(decrypted_entries)
+
+            TerminalUI.show_success(f"Dane wyeksportowane do: {export_path}")
+        except OSError:
+            TerminalUI.show_error("Nie udało się zapisać pliku eksportu.")
+
+        TerminalUI.pause()
+
     def _backup_vault(self) -> None:
         """Tworzy kopię zapasową pliku bazy danych ze znacznikiem czasu."""
         TerminalUI.clear_screen()
@@ -565,6 +658,9 @@ class OnyxApp:
 
             case "5":
                 self._backup_vault()
+
+            case "6":
+                self._export_data()
 
             case "":
                 pass
