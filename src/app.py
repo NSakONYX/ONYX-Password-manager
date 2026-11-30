@@ -1,5 +1,7 @@
 import time
+from datetime import datetime
 from getpass import getpass
+from pathlib import Path
 
 from src.clipboard import ClipboardManager
 from src.crypto import CryptoEngine
@@ -484,6 +486,35 @@ class OnyxApp:
         self.crypto = new_crypto
         return True
 
+    def _backup_vault(self) -> None:
+        """Tworzy kopię zapasową pliku bazy danych ze znacznikiem czasu."""
+        TerminalUI.clear_screen()
+        TerminalUI.show_info("Kopia zapasowa skarbca")
+
+        folder_input = (
+            input(
+                f"{TerminalUI.PURPLE}Folder docelowy (Enter = 'backups/', 'q' = anuluj): {TerminalUI.RESET}"
+            )
+            .strip()
+            .strip("\"'")
+        )
+
+        if folder_input.lower() == "q":
+            return
+
+        backup_dir = (
+            Path(folder_input).expanduser() if folder_input else Path("backups")
+        )
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        backup_path = backup_dir / f"onyx_backup_{timestamp}.db"
+
+        if self.db.create_backup(backup_path):
+            TerminalUI.show_success(f"Kopia zapasowa zapisana w: {backup_path}")
+        else:
+            TerminalUI.show_error("Nie udało się utworzyć kopii zapasowej.")
+
+        TerminalUI.pause()
+
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
         TerminalUI.clear_screen()
@@ -532,16 +563,20 @@ class OnyxApp:
                     TerminalUI.pause()
                     break
 
+            case "5":
+                self._backup_vault()
+
             case "":
                 pass
             case _:
                 pass
 
         TerminalUI.clear_screen()
+
         """
         #TODO: 
         === USTAWIENIA ===
-        [1] Zmiana hasła głównego
+        [1] Zmiana hasła głównego done
         [2] Czas automatycznego czyszczenia schowka
         [3] Audyt siły haseł
         [4] Generator haseł
