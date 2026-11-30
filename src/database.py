@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -202,4 +203,18 @@ class Database:
                 )
             return True
         except sqlite3.Error:
+            return False
+
+    def create_backup(self, backup_path: str | Path) -> bool:
+        """Tworzy spójną kopię zapasową bazy przez natywne API SQLite."""
+        try:
+            target = Path(backup_path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with (
+                closing(sqlite3.connect(self.db_path)) as src_conn,
+                closing(sqlite3.connect(target)) as dst_conn,
+            ):
+                src_conn.backup(dst_conn)
+            return True
+        except (sqlite3.Error, OSError):
             return False

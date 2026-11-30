@@ -72,3 +72,5 @@ class CryptoEngine:
             raise ValueError("Brak klucza w pamięci RAM")
 
         return self.lock.decrypt(encrypted_bytes).decode("utf-8")
+    
+

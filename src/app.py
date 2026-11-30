@@ -248,9 +248,6 @@ class OnyxApp:
                     ).strip()
 
                     if not new_service:
-                        return
-
-                    if len(new_service) < 1:
                         print(
                             f"{TerminalUI.RED}Nazwa serwisu jest za krótka!{TerminalUI.GRAY} (min. 1 znaki){TerminalUI.RESET}"
                         )
