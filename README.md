@@ -36,6 +36,7 @@ Onyx Keychain został zaprojektowany przy założeniu, że atakujący może uzys
 
 ```text
 ONYX-Password-manager/
+├──backups                  # Backup tabeli vault (ręczny, możliwy do wykonania w ustawieniach)
 ├── data/
 │   └── vault.db            # Lokalna baza SQLite (generowana automatycznie, w .gitignore)
 ├── src/
