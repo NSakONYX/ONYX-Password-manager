@@ -35,6 +35,16 @@ class Database:
             """
             cursor.execute(master_secrets_tab)
 
+            settings_tab = """
+                CREATE TABLE IF NOT EXISTS settings (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    auto_clear_timer INTEGER NOT NULL DEFAULT 0 CHECK (auto_clear_timer >= 0),
+                    dead_man_switch INTEGER NOT NULL DEFAULT 0 CHECK (dead_man_switch IN (0, 1))
+                )
+            """
+            cursor.execute(settings_tab)
+            cursor.execute("INSERT OR IGNORE INTO settings (id) VALUES (1)")
+
         conn.close()
 
     def save_master_credentials(
