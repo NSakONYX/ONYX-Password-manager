@@ -159,7 +159,7 @@ class OnyxApp:
         return int(chosen_id)
 
     def _copy_password(self, entries: list) -> None:
-        """Odszyfrowuje wybrane hasło, kopiuje je do schowka i czyści schowek po potwierdzeniu."""
+        """Odszyfrowuje wybrane hasło, kopiuje je do schowka i czyści ręcznie lub po czasie."""
         TerminalUI.clear_screen()
         TerminalUI.show_entries(entries)
 
@@ -177,12 +177,21 @@ class OnyxApp:
 
         decrypted_password = self.crypto.decrypt_data(encrypted_password)
         ClipboardManager.copy(decrypted_password)
-        TerminalUI.show_success("Hasło skopiowane do schowka.")
-        TerminalUI.show_info(
-            "Wklej je, a potem naciśnij Enter, aby wyczyścić schowek..."
-        )
-        TerminalUI.pause()
-        ClipboardManager._clear_if_matches(decrypted_password)
+
+        timer = self.db.get_auto_clear_timer()
+        if timer > 0:
+            ClipboardManager.schedule_clear(decrypted_password, timer)
+            TerminalUI.show_success(
+                f"Hasło skopiowane do schowka (wyczyści się automatycznie za {timer} s)."
+            )
+            TerminalUI.pause()
+        else:
+            TerminalUI.show_success("Hasło skopiowane do schowka.")
+            TerminalUI.show_info(
+                "Wklej je, a potem naciśnij Enter, aby wyczyścić schowek..."
+            )
+            TerminalUI.pause()
+            ClipboardManager.clear_if_matches(decrypted_password)
 
     def _show_password(self, entries: list) -> None:
         """Wyświetla odszyfrowane hasło w terminalu przez 6 sekund, po czym czyści ekran."""
@@ -694,6 +703,8 @@ class OnyxApp:
 
                     TerminalUI.pause()
                     break
+            case "2":
+                self._set_auto_clear_timer()
 
             case "5":
                 self._backup_vault()
