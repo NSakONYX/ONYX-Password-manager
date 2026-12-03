@@ -608,6 +608,45 @@ class OnyxApp:
 
         TerminalUI.pause()
 
+    def _set_auto_clear_timer(self) -> None:
+        """Pozwala skonfigurować czas automatycznego czyszczenia schowka."""
+        TerminalUI.clear_screen()
+        current = self.db.get_auto_clear_timer()
+        status = f"{current} s" if current > 0 else "wyłączony (ręcznie Enterem)"
+
+        TerminalUI.show_info(f"Automatyczne czyszczenie schowka — aktualnie: {status}")
+
+        raw_value = input(
+            f"\n{TerminalUI.PURPLE}Czas w sekundach (0 = wyłącz, Enter = anuluj): {TerminalUI.RESET}"
+        ).strip()
+
+        if not raw_value:
+            return
+
+        if not raw_value.isdigit():
+            TerminalUI.show_error("Podaj poprawną liczbę całkowitą (0 lub więcej).")
+            TerminalUI.pause()
+            return
+
+        seconds = int(raw_value)
+        if seconds > 300:
+            TerminalUI.show_error("Maksymalny czas to 300 sekund (5 minut).")
+            TerminalUI.pause()
+            return
+
+        self.db.update_auto_clear_timer(seconds)
+
+        if seconds == 0:
+            TerminalUI.show_success(
+                "Timer wyłączony — schowek będzie czyszczony ręcznie Enterem."
+            )
+        else:
+            TerminalUI.show_success(
+                f"Ustawiono automatyczne czyszczenie schowka po {seconds} s."
+            )
+
+        TerminalUI.pause()
+
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
         TerminalUI.clear_screen()
