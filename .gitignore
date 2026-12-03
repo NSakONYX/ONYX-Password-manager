@@ -226,3 +226,7 @@ __marimo__/
 #data
 data/*.db
 backups
+
+
+#rust/maturin/onyx-core
+**/target/

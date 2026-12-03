@@ -237,3 +237,22 @@ class Database:
             return True
         except (sqlite3.Error, OSError):
             return False
+
+    def get_auto_clear_timer(self) -> int:
+        """Zwraca czas (w sekundach) auto-czyszczenia schowka (0 = ręcznie)."""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT auto_clear_timer FROM settings WHERE id = 1")
+            row = cursor.fetchone()
+        conn.close()
+        return row[0] if row else 0
+
+    def update_auto_clear_timer(self, seconds: int) -> None:
+        """Aktualizuje czas automatycznego czyszczenia schowka."""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "UPDATE settings SET auto_clear_timer = ? WHERE id = 1",
+                (seconds,),
+            )
+        conn.close()
