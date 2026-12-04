@@ -5,7 +5,7 @@
 ![Cryptography](https://img.shields.io/badge/Kryptografia-Fernet%20%2F%20PBKDF2-6A0DAD?style=for-the-badge)
 ![Pytest](https://img.shields.io/badge/Testy-Pytest-9370DB?style=for-the-badge&logo=pytest&logoColor=white)
 
-Lekki, w 100% offline'owy menedżer haseł działający w terminalu, napisany w Pythonie. Zaprojektowany z naciskiem na czystą architekturę, dobre praktyki kryptograficzne oraz bezpieczne lokalne przechowywanie danych.
+Lekki, w 100% offline'owy menedżer haseł działający w terminalu, napisany w Pythonie z modułami Rusta i SQLite. Zaprojektowany z naciskiem na czystą architekturę, dobre praktyki kryptograficzne oraz bezpieczne lokalne przechowywanie danych.
 
 ---
 
@@ -36,6 +36,10 @@ Onyx Keychain został zaprojektowany przy założeniu, że atakujący może uzys
 
 ```text
 ONYX-Password-manager/
+├──onyx_core/               # Moduły pisane w języku RUST
+│   ├── lib.rs
+│   ├── pass_audit.rs       # Moduł odpowiedzialny za ocenę siły i powtarzalności zapisanych haseł
+│   └── pass_generator.rs   # Bezpieczny generator haseł z dodatkowymi ustawieniami dla użytkownika
 ├──backups                  # Backup tabeli vault (ręczny, możliwy do wykonania w ustawieniach)
 ├── data/
 │   └── vault.db            # Lokalna baza SQLite (generowana automatycznie, w .gitignore)

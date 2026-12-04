@@ -1,5 +1,10 @@
 use pyo3::prelude::*;
 
+
+mod pass_audit;
+mod pass_generator;
+
+
 /// A Python module implemented in Rust.
 #[pymodule]
 mod onyx_core {
