@@ -656,6 +656,47 @@ class OnyxApp:
 
         TerminalUI.pause()
 
+    def _change_password(self) -> None:
+        while True:
+            TerminalUI.clear_screen()
+            TerminalUI.show_info("Zmiana hasła głównego (Enter, aby anulować)")
+
+            old_pass = TerminalUI.get_password("Podaj obecne hasło: ")
+            if not old_pass:
+                break
+
+            creds = self.db.get_master_credentials()
+            if not creds:
+                TerminalUI.show_error("Błąd odczytu danych z bazy.")
+                TerminalUI.pause()
+                break
+
+            auth_salt, auth_hash, enc_salt = creds
+            if not CryptoEngine().authenticate(
+                old_pass, auth_salt, auth_hash, enc_salt
+            ):
+                TerminalUI.show_error("Nieprawidłowe obecne hasło.")
+                TerminalUI.pause()
+                continue
+
+            new_pass = TerminalUI.get_password("Podaj nowe hasło: ")
+            if not new_pass:
+                break
+
+            confirm_pass = TerminalUI.get_password("Powtórz nowe hasło: ")
+            if new_pass != confirm_pass:
+                TerminalUI.show_error("Hasła nie są identyczne.")
+                TerminalUI.pause()
+                continue
+
+            if self.change_main_password(new_pass):
+                TerminalUI.show_success("Hasło główne zostało zmienione.")
+            else:
+                TerminalUI.show_error("Nie udało się zmienić hasła głównego.")
+
+            TerminalUI.pause()
+            break
+
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
         TerminalUI.clear_screen()
@@ -664,45 +705,7 @@ class OnyxApp:
 
         match choice:
             case "1":
-                while True:
-                    TerminalUI.clear_screen()
-                    TerminalUI.show_info("Zmiana hasła głównego (Enter, aby anulować)")
-
-                    old_pass = TerminalUI.get_password("Podaj obecne hasło: ")
-                    if not old_pass:
-                        break
-
-                    creds = self.db.get_master_credentials()
-                    if not creds:
-                        TerminalUI.show_error("Błąd odczytu danych z bazy.")
-                        TerminalUI.pause()
-                        break
-
-                    auth_salt, auth_hash, enc_salt = creds
-                    if not CryptoEngine().authenticate(
-                        old_pass, auth_salt, auth_hash, enc_salt
-                    ):
-                        TerminalUI.show_error("Nieprawidłowe obecne hasło.")
-                        TerminalUI.pause()
-                        continue
-
-                    new_pass = TerminalUI.get_password("Podaj nowe hasło: ")
-                    if not new_pass:
-                        break
-
-                    confirm_pass = TerminalUI.get_password("Powtórz nowe hasło: ")
-                    if new_pass != confirm_pass:
-                        TerminalUI.show_error("Hasła nie są identyczne.")
-                        TerminalUI.pause()
-                        continue
-
-                    if self.change_main_password(new_pass):
-                        TerminalUI.show_success("Hasło główne zostało zmienione.")
-                    else:
-                        TerminalUI.show_error("Nie udało się zmienić hasła głównego.")
-
-                    TerminalUI.pause()
-                    break
+                self._change_password()
             case "2":
                 self._set_auto_clear_timer()
 
