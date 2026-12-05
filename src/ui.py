@@ -78,6 +78,10 @@ class TerminalUI:
         input(f"{TerminalUI.GRAY}Naciśnij Enter, aby kontynuować...{TerminalUI.RESET}")
 
     @staticmethod
+    def wait(val: int):
+        time.sleep(val)
+
+    @staticmethod
     def show_entries(entries: list[tuple]):
         if not entries:
             TerminalUI.show_info("Skarbiec jest pusty.")

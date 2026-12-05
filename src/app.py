@@ -83,18 +83,18 @@ class OnyxApp:
         auth_salt, auth_hash, enc_salt = creds
 
         for attempt in range(1, self.MAX_LOGIN_ATTEMPTS + 1):
-            passwd = getpass("Podaj Master Password: ")
+            passwd = getpass("ᴘᴏᴅᴀᴊ ᴋʟᴜᴄᴢ ᴅᴏsᴛᴇᴘᴜ: ")
             TerminalUI.clear_screen()
 
             if self.crypto.authenticate(passwd, auth_salt, auth_hash, enc_salt):
-                TerminalUI.show_info("Zalogowano pomyślnie.\n")
+                TerminalUI.show_info("ᴢᴀʟᴏɢᴏᴡᴀɴᴏ ᴘᴏᴍʏśʟɴɪᴇ.\n")
                 return True
 
             remaining = self.MAX_LOGIN_ATTEMPTS - attempt
             if remaining > 0:
-                TerminalUI.show_error(f"Błędne hasło. Pozostało prób: {remaining}")
+                TerminalUI.show_error(f"ʙłęᴅɴᴇ ʜᴀsłᴏ. ᴘᴏᴢᴏsᴛᴀłᴏ ᴘʀóʙ:{remaining}")
             else:
-                TerminalUI.show_error("Przekroczono limit prób. Zamykanie aplikacji.")
+                TerminalUI.show_error("ᴘʀᴢᴇᴋʀᴏᴄᴢᴏɴᴏ ʟɪᴍɪᴛ ᴘʀóʙ. ᴢᴀᴍʏᴋᴀɴɪᴇ ᴀᴘʟɪᴋᴀᴄᴊɪ.")
 
         return False
 
@@ -111,10 +111,14 @@ class OnyxApp:
                     self._settings_loop()
                 case "3":
                     self.crypto.lock_vault()
-                    TerminalUI.show_info("Zamykanie skarbca...")
+                    TerminalUI.clear_screen()
+                    TerminalUI.show_info("ᴢᴀᴍʏᴋᴀɴɪᴇ sᴋᴀʀʙᴄᴀ...")
+                    TerminalUI.wait(2)
+                    TerminalUI.clear_screen()
                     break
                 case _:
-                    TerminalUI.show_error("Nieprawidłowa opcja. Wybierz 1, 2 lub 3.\n")
+                    TerminalUI.show_error("ɴɪᴇᴘʀᴀᴡɪᴅłᴏᴡᴀ ᴏᴘᴄᴊᴀ. ᴡʏʙɪᴇʀᴢ 1, 2 ʟᴜʙ 3.\n")
+                    TerminalUI.clear_screen()
 
     def _vault_loop(self) -> None:
         """Wyświetla listę wpisów i obsługuje akcje na skarbcu."""
