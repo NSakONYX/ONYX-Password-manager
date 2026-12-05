@@ -120,6 +120,11 @@ class OnyxApp:
                     TerminalUI.show_error("ɴɪᴇᴘʀᴀᴡɪᴅłᴏᴡᴀ ᴏᴘᴄᴊᴀ. ᴡʏʙɪᴇʀᴢ 1, 2 ʟᴜʙ 3.\n")
                     TerminalUI.clear_screen()
 
+    def _search_for_entry(self) -> None:
+        TerminalUI.clear_screen()
+        TerminalUI.show_info("Metoda w budowie.")
+        TerminalUI.pause()
+
     def _vault_loop(self) -> None:
         """Wyświetla listę wpisów i obsługuje akcje na skarbcu."""
         while True:
@@ -141,6 +146,8 @@ class OnyxApp:
                     self._edit_entry(entries)
                 case "4":
                     self._delete_entry(entries)
+                case "5":
+                    self._search_for_entry()
                 case "":
                     TerminalUI.clear_screen()
                     break
@@ -149,7 +156,7 @@ class OnyxApp:
                     TerminalUI.pause()
 
     def _prompt_entry_id(self, prompt: str) -> int | None:
-        """Pobiera i waliduje ID wpisu od użytkownika; zwraca None przy anulowaniu lub błędzie."""
+        """Pobiera i waliduje ID wpisu od użytkownika; zwraca None przy anulowaniu lub błędzie. Podmetoda _edit_entry."""
         chosen_id = input(f"{TerminalUI.GRAY}{prompt}{TerminalUI.RESET}").strip()
 
         if not chosen_id:

@@ -104,6 +104,7 @@ class TerminalUI:
         2. pokaz haslo
         3. edytuj
         4. usun
+        5. wyszukaj
         """
 
         options = [
@@ -111,6 +112,7 @@ class TerminalUI:
             ("[2]", "Pokaż hasło", cls.GREEN),
             ("[3]", "Edytuj", cls.YELLOW),
             ("[4]", "Usuń", cls.RED),
+            ("[5]", "Wyszukaj", cls.GRAY),
         ]
 
         menu = "   ".join(
