@@ -1,3 +1,4 @@
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 
@@ -5,14 +6,18 @@ mod pass_audit;
 mod pass_generator;
 
 
-/// A Python module implemented in Rust.
 #[pymodule]
 mod onyx_core {
-    use pyo3::prelude::*;
+    use super::*;
 
-    /// Formats the sum of two numbers as string.
     #[pyfunction]
-    fn sum_as_string(a: usize, b: usize) -> PyResult<String> {
-        Ok((a + b).to_string())
+    #[pyo3(signature = (length=16, easy_to_use=false))]
+    fn generate_password(length: usize, easy_to_use: bool) -> PyResult<String>{
+        let config = pass_generator::GeneratorConfig {
+            length,
+            easy_to_use,
+            ..Default::default()
+        };
+        pass_generator::generate_password(&config).map_err(|err| PyValueError::new_err(format!("{err:?}")))
     }
 }

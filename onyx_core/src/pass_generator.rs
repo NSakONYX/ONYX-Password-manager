@@ -1,3 +1,4 @@
+#[derive(Debug)]
 pub enum GeneratorError{
     InvalidLength(usize),
     EmptyCharset,
@@ -12,7 +13,7 @@ pub struct GeneratorConfig {
     pub easy_to_use: bool,
 }
 
-impl Default for GenneratorConfig{
+impl Default for GeneratorConfig {
     fn default() -> Self {
         Self {
             length: 16,
@@ -27,5 +28,5 @@ impl Default for GenneratorConfig{
 
 
 pub fn generate_password(config: &GeneratorConfig) -> Result<String, GeneratorError>{
-    
+    todo!()
 }
