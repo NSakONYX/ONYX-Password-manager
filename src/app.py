@@ -718,12 +718,10 @@ class OnyxApp:
         """
         #TODO: 
         === USTAWIENIA ===
-        [1] Zmiana hasła głównego done
-        [2] Czas automatycznego czyszczenia schowka
         [3] Audyt siły haseł
         [4] Generator haseł
-        [5] Kopia zapasowa skarbca (Backup)
-        [6] Eksport danych (JSON / CSV)
-        [7] Dead man switch
+
+        [7] Dead man switch - implementacja
+        [8] Tryb dla firm + mozliwosc wpisu urzadzen 
         [0] Powrót
         """

@@ -132,6 +132,7 @@ class TerminalUI:
             ("[5] ", "Kopia zapasowa skarbca"),
             ("[6] ", "Eksport danych (JSON/CSV)"),
             ("[7] ", "Dead man switch"),
+            ("[8] ", "Tryb dla firm / dużych zbiorów"),
             ("[None] ", "Powrot"),
         ]
 
