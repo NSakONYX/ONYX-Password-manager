@@ -121,6 +121,25 @@ class TerminalUI:
         print(f"\n{menu}")
 
     @classmethod
+    def settings_menu(cls):
+        TerminalUI.clear_screen()
+
+        options = [
+            ("[1] ", "Zmiana hasla glownego"),
+            ("[2] ", "Czas aut. czyszczenia schowka"),
+            ("[3] ", "Audyt sily hasel"),
+            ("[4] ", "Generator hasel"),
+            ("[5] ", "Kopia zapasowa skarbca"),
+            ("[6] ", "Eksport danych (JSON/CSV)"),
+            ("[7] ", "Dead man switch"),
+            ("[None] ", "Powrot"),
+        ]
+
+        print(f"{cls.PURPLE}{'━' * 35}{cls.RESET}")
+        for index, menu_option in options:
+            print(f"{cls.PURPLE}{index}{cls.RESET}{menu_option}")
+
+    @classmethod
     def show_edit_entry_menu(cls):
         """
         1. nazwa serwisu

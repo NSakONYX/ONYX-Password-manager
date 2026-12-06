@@ -453,24 +453,6 @@ class OnyxApp:
             TerminalUI.show_success("Wpis usunięty pomyślnie!")
             TerminalUI.pause()
 
-    def _settings_menu(self):
-        TerminalUI.clear_screen()
-
-        options = [
-            ("[1] ", "Zmiana hasla glownego"),
-            ("[2] ", "Czas aut. czyszczenia schowka"),
-            ("[3] ", "Audyt sily hasel"),
-            ("[4] ", "Generator hasel"),
-            ("[5] ", "Kopia zapasowa skarbca"),
-            ("[6] ", "Eksport danych (JSON/CSV)"),
-            ("[7] ", "Dead man switch"),
-            ("[None] ", "Powrot"),
-        ]
-
-        print(f"{TerminalUI.PURPLE}{'━' * 35}{TerminalUI.RESET}")
-        for index, menu_option in options:
-            print(f"{TerminalUI.PURPLE}{index}{TerminalUI.RESET}{menu_option}")
-
     def change_main_password(self, new_password: str) -> bool:
         """Zmienia hasło główne i ponownie szyfruje cały skarbiec nowym kluczem."""
         if not new_password:
@@ -711,7 +693,7 @@ class OnyxApp:
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
         TerminalUI.clear_screen()
-        self._settings_menu()
+        TerminalUI.settings_menu()
         choice = input(f"{TerminalUI.GRAY}Podaj swoj wybor: {TerminalUI.RESET}")
 
         match choice:
