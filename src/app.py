@@ -701,13 +701,14 @@ class OnyxApp:
                 self._change_password()
             case "2":
                 self._set_auto_clear_timer()
-
+            case "3":
+                pass
+            case "4":
+                pass
             case "5":
                 self._backup_vault()
-
             case "6":
                 self._export_data()
-
             case "":
                 pass
             case _:

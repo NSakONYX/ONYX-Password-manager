@@ -61,6 +61,7 @@ class CryptoEngine:
         self.lock = None
 
     def encrypt_data(self, text: str) -> bytes:
+        """Szyfruje dane podane na wejsciu"""
         if not self.lock:
             raise ValueError("Brak klucza w pamięci RAM")
 
@@ -72,5 +73,3 @@ class CryptoEngine:
             raise ValueError("Brak klucza w pamięci RAM")
 
         return self.lock.decrypt(encrypted_bytes).decode("utf-8")
-    
-
