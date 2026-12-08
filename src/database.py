@@ -256,3 +256,15 @@ class Database:
                 (seconds,),
             )
         conn.close()
+
+    def if_valve_empty(self) -> bool:
+        """Sprawdza czy tablica valve jest pusta"""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            out = cursor.execute("SELECT 1 FROM vault LIMIT 1").fetchone()
+
+        conn.close()
+        if out is None:
+            return True
+        else:
+            return None

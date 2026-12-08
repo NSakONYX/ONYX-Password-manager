@@ -133,9 +133,15 @@ class OnyxApp:
             TerminalUI.show_entries(entries)
             TerminalUI.show_vault_menu()
 
-            option = input(
-                f"{TerminalUI.GRAY}Naciśnij Enter, aby cofnąć lub wybierz: {TerminalUI.RESET}"
-            ).strip()
+            if not self.db.if_valve_empty():
+                option = input(
+                    f"{TerminalUI.GRAY}Naciśnij Enter, aby cofnąć lub wybierz: {TerminalUI.RESET}"
+                ).strip()
+
+            else:
+                option = input(
+                    f"{TerminalUI.RED}BRAK WPISÓW!{TerminalUI.GRAY} Dodaj wpis (1) lub wyjdź klikając ENTER: {TerminalUI.RESET}"
+                ).strip()
 
             match option:
                 case "1":
@@ -172,6 +178,10 @@ class OnyxApp:
     def _copy_password(self, entries: list) -> None:
         """Odszyfrowuje wybrane hasło, kopiuje je do schowka i czyści ręcznie lub po czasie."""
         TerminalUI.clear_screen()
+
+        if self.db.if_valve_empty():
+            return
+
         TerminalUI.show_entries(entries)
 
         entry_id = self._prompt_entry_id(
@@ -207,6 +217,10 @@ class OnyxApp:
     def _show_password(self, entries: list) -> None:
         """Wyświetla odszyfrowane hasło w terminalu przez 6 sekund, po czym czyści ekran."""
         TerminalUI.clear_screen()
+
+        if self.db.if_valve_empty():
+            return
+
         TerminalUI.show_entries(entries)
 
         entry_id = self._prompt_entry_id("\nWybierz ID usługi lub Enter, aby wyjść: ")
@@ -233,6 +247,10 @@ class OnyxApp:
     def _edit_entry(self, entries: list) -> None:
         """Pozwala edytować istniejący wpis w skarbcu."""
         TerminalUI.clear_screen()
+
+        if self.db.if_valve_empty():
+            return
+
         TerminalUI.show_edit_entry_menu()
         option = input(
             f"{TerminalUI.GRAY}\nCo chciałbyś edytować? Enter aby cofnąć: {TerminalUI.RESET}"
@@ -418,6 +436,10 @@ class OnyxApp:
     def _delete_entry(self, entries: list) -> None:
         """Trwale usuwa wybrany wpis po 3-sekundowym ostrzeżeniu i potwierdzeniu."""
         TerminalUI.clear_screen()
+
+        if self.db.if_valve_empty():
+            return
+
         TerminalUI.show_entries(entries)
 
         entry_id = self._prompt_entry_id("\nWybierz ID usługi lub Enter, aby wyjść: ")
