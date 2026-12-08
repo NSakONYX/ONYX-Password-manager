@@ -67,7 +67,7 @@ ONYX-Password-manager/
 
 1. Sklonuj repozytorium:
    ```bash
-   git clone [https://github.com/](https://github.com/)<twoj-nick>/ONYX-Password-manager.git
+   git clone [https://github.com/](https://github.com/)<NSakONYXk>/ONYX-Password-manager.git
    cd ONYX-Password-manager
    
 

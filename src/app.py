@@ -738,14 +738,3 @@ class OnyxApp:
                 pass
 
         TerminalUI.clear_screen()
-
-        """
-        #TODO: 
-        === USTAWIENIA ===
-        [3] Audyt siły haseł
-        [4] Generator haseł
-
-        [7] Dead man switch - implementacja
-        [8] Tryb dla firm + mozliwosc wpisu urzadzen 
-        [0] Powrót
-        """
