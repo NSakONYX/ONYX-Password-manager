@@ -1,2 +1,0 @@
-1 - nalezy zmienic wizualia w przypadku pierwszego logowania aby ekran się czyscil 
-2 - nalezy dodac opcje dodawania wpisu przez uzytkownika

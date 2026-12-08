@@ -1,0 +1,18 @@
+# ONYX Keychain — TODO
+
+## CLI & Vault (`src/`)
+- [ ] Dodać opcję dodawania nowego wpisu przez użytkownika w CLI (nazwa usługi, login, hasło własne lub wygenerowane)
+- [ ] Poprawić wizualia przy pierwszym logowaniu / konfiguracji (czyszczenie ekranu po zakończeniu kroku)
+- [ ] Ujednolicić nazwy metod w `TerminalUI` na `prompt_*` / `show_*` (zamiana `get_input` / `get_password`)
+- [ ] Wdrożyć wyszukiwanie / podpowiedzi wpisów (tryb standardowy w pamięci + tryb firmowy pod większą bazę)
+- [ ] Poprawić logikę i nazewnictwo metody sprawdzającej pusty skarbiec w `database.py` (`is_vault_empty`)
+
+## Rdzeń w Ruście (`onyx_core`)
+- [ ] Zaimplementować generator haseł w `pass_generator.rs` (CSPRNG, walidacja długości, tryb `easy_to_use`, tasowanie Fisher-Yates)
+- [ ] Zaimplementować audytor siły haseł w `pass_auditor.rs`
+- [ ] Wystawić funkcje generatora i audytora przez `PyO3` w `lib.rs` i podpiąć je w `app.py`
+- [ ] Dopisać testy jednostkowe w Ruście (`cargo test`)
+
+## Bezpieczeństwo & UX
+- [ ] Dokończyć walidację integracji kopiowania hasła z automatycznym czyszczeniem schowka (`ClipboardManager`)
+- [ ] Domknąć spójne formatowanie komunikatów terminalowych
