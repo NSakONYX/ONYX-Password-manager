@@ -131,14 +131,15 @@ class OnyxApp:
             TerminalUI.clear_screen()
             entries = self.db.get_all_services()
             TerminalUI.show_entries(entries)
-            TerminalUI.show_vault_menu()
 
             if not self.db.if_valve_empty():
+                TerminalUI.show_vault_menu()
                 option = input(
                     f"{TerminalUI.GRAY}Naciśnij Enter, aby cofnąć lub wybierz: {TerminalUI.RESET}"
                 ).strip()
 
             else:
+                TerminalUI.show_empty_vault_menu()
                 option = input(
                     f"{TerminalUI.RED}BRAK WPISÓW!{TerminalUI.GRAY} Dodaj wpis (1) lub wyjdź klikając ENTER: {TerminalUI.RESET}"
                 ).strip()
