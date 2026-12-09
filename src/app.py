@@ -146,14 +146,16 @@ class OnyxApp:
 
             match option:
                 case "1":
-                    self._copy_password(entries)
+                    self._user_add_entry()
                 case "2":
-                    self._show_password(entries)
+                    self._copy_password(entries)
                 case "3":
-                    self._edit_entry(entries)
+                    self._show_password(entries)
                 case "4":
-                    self._delete_entry(entries)
+                    self._edit_entry(entries)
                 case "5":
+                    self._delete_entry(entries)
+                case "6":
                     self._search_for_entry()
                 case "":
                     TerminalUI.clear_screen()
@@ -161,6 +163,40 @@ class OnyxApp:
                 case _:
                     TerminalUI.show_error("Nieprawidłowa opcja.")
                     TerminalUI.pause()
+
+    def _user_add_entry(self) -> None:
+        TerminalUI.clear_screen()
+
+        service_name = input("Podaj nazwę serwisu/usługi: ")
+        login = input("Podaj login do serwisu: ")
+
+        while True:
+            TerminalUI.clear_screen()
+            print(
+                f"{TerminalUI.GRAY}Nazwa serwisu: {service_name}, login: {login} {TerminalUI.RESET}"
+            )
+            passwd_decrypted = getpass("Podaj hasło: ")
+            passwd_check = getpass("Powtórz hasło: ")
+
+            if len(passwd_decrypted) < 4:
+                TerminalUI.show_error(
+                    f"Hasło jest za krótkie! Musi mieć{TerminalUI.RED} minimum 4 {TerminalUI.RESET}znaki!"
+                )
+                continue
+
+            if passwd_decrypted == passwd_check:
+                break
+
+        password = self.crypto.encrypt_data(passwd_decrypted)
+
+        out = self.db.add_entry(service_name, login, password)
+
+        if not out:
+            TerminalUI.show_error("Błąd zapisu wpisu! Sprawdz baze danych.")
+            TerminalUI.wait(2)
+
+        TerminalUI.show_success("Prawidłowo zapisano wpis w bazie!")
+        TerminalUI.wait(2)
 
     def _prompt_entry_id(self, prompt: str) -> int | None:
         """Pobiera i waliduje ID wpisu od użytkownika; zwraca None przy anulowaniu lub błędzie. Podmetoda _edit_entry."""
