@@ -173,7 +173,7 @@ class OnyxApp:
         while True:
             TerminalUI.clear_screen()
             print(
-                f"{TerminalUI.GRAY}Nazwa serwisu: {service_name}, login: {login} {TerminalUI.RESET}"
+                f"{TerminalUI.GRAY}Nazwa serwisu: {TerminalUI.RESET}{service_name}{TerminalUI.GRAY}, login: {TerminalUI.RESET}{login} {TerminalUI.RESET}"
             )
             passwd_decrypted = getpass("Podaj hasło: ")
             passwd_check = getpass("Powtórz hasło: ")
