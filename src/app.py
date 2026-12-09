@@ -50,7 +50,8 @@ class OnyxApp:
 
         if not self._handle_auth():
             return
-
+        TerminalUI.wait(1)
+        TerminalUI.clear_screen()
         self._main_loop()
 
     def _handle_auth(self) -> bool:
