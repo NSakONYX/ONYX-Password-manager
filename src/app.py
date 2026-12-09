@@ -179,12 +179,17 @@ class OnyxApp:
             passwd_check = getpass("Powtórz hasło: ")
 
             if len(passwd_decrypted) < 4:
+                TerminalUI.clear_screen()
                 TerminalUI.show_error(
                     f"Hasło jest za krótkie! Musi mieć{TerminalUI.RED} minimum 4 {TerminalUI.RESET}znaki!"
                 )
                 continue
 
             if passwd_decrypted == passwd_check:
+                TerminalUI.clear_screen()
+                TerminalUI.show_error(
+                    f"Oba podane hasła muszą być {TerminalUI.RED}takie same!{TerminalUI.RESET}"
+                )
                 break
 
         password = self.crypto.encrypt_data(passwd_decrypted)
