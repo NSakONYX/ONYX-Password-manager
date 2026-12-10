@@ -47,6 +47,22 @@ class Database:
 
         conn.close()
 
+    def delete_vault(self) -> None:
+        """Metoda czyszcząca zawartość tabeli vault"""
+        with sqlite3.connect(self.db_pat) as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM vault")
+
+        conn.close()
+
+    def delete_master_secrets(self) -> None:
+        """Metoda czyszcząca zawartość tabeli master_secrets"""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM master_secrets")
+
+        conn.close()
+
     def save_master_credentials(
         self, auth_salt: bytes, auth_hash: bytes, enc_salt: bytes
     ) -> None:
@@ -270,6 +286,7 @@ class Database:
             return None
 
     def get_setting_dead_man_switch(self) -> bool:
+        """Zwraca ustawienie dead_man_switch (jeśli włączone - True)"""
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
             out = cursor.execute(

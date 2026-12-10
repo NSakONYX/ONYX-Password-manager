@@ -49,6 +49,8 @@ class OnyxApp:
         TerminalUI.show_banner()
 
         if not self._handle_auth():
+            TerminalUI.wait(1)
+            TerminalUI.clear_screen()
             return
         TerminalUI.wait(1)
         TerminalUI.clear_screen()
@@ -96,6 +98,8 @@ class OnyxApp:
                 TerminalUI.show_error(f"ʙłęᴅɴᴇ ʜᴀsłᴏ. ᴘᴏᴢᴏsᴛᴀłᴏ ᴘʀóʙ:{remaining}")
             if remaining > 0 and self.db.get_setting_dead_man_switch():
                 # TODO - metoda która usuwa baze danych albo clearuje baze vault()
+                self.db.delete_master_secrets()
+                self.db.delete_vault()
                 TerminalUI.show_error(
                     f"Intruz - baza danych została bezpowrotnie usunięta!{remaining}"
                 )
@@ -759,6 +763,31 @@ class OnyxApp:
 
             TerminalUI.pause()
             break
+
+    def _dead_man_switch(self) -> None:
+        """Odpowiada za zmianę ustawienia Dead man switch"""
+        check = self.db.get_setting_dead_man_switch()
+
+        if not check:
+            TerminalUI.show_info(
+                f"Aktualnie ustawienie dead_man_switch jest {TerminalUI.RED}wyłączone!{TerminalUI.RESET}"
+            )
+            choice = input("Czy chcesz ją włączyć [y/n]: ")
+
+            if choice == "y":
+                pass
+            else:
+                pass
+        else:
+            TerminalUI.show_info(
+                f"Aktualnie ustawienie dead_man_switch jest {TerminalUI.GREEN}włączone!{TerminalUI.RESET}"
+            )
+            choice = input("Czy chcesz ją wyłączyć [y/n]: ")
+
+            if choice == "y":
+                pass
+            else:
+                pass
 
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
