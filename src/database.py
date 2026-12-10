@@ -295,3 +295,13 @@ class Database:
 
         conn.close()
         return bool(out)
+
+    def update_setting_dead_man_switch(self, sett: bool) -> None:
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+
+            if sett:
+                cursor.execute("UPDATE settings SET dead_man_switch=1")
+            else:
+                cursor.execute("UPDATE settings SET dead_man_switch=0")
+        conn.close()
