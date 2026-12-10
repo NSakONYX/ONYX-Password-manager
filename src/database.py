@@ -49,7 +49,7 @@ class Database:
 
     def delete_vault(self) -> None:
         """Metoda czyszcząca zawartość tabeli vault"""
-        with sqlite3.connect(self.db_pat) as conn:
+        with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
             cursor.execute("DELETE FROM vault")
 
@@ -290,11 +290,11 @@ class Database:
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
             out = cursor.execute(
-                "SELECT ? FROM settings WHERE id=1", ("dead_man_switch",)
-            )
+                "SELECT dead_man_switch FROM settings WHERE id=1"
+            ).fetchone()
 
         conn.close()
-        return bool(out)
+        return bool(out[0])
 
     def update_setting_dead_man_switch(self, sett: bool) -> None:
         with sqlite3.connect(self.db_path) as conn:

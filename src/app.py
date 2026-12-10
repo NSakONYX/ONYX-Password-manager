@@ -52,6 +52,7 @@ class OnyxApp:
             TerminalUI.wait(1)
             TerminalUI.clear_screen()
             return
+
         TerminalUI.wait(1)
         TerminalUI.clear_screen()
         self._main_loop()
@@ -94,15 +95,17 @@ class OnyxApp:
                 return True
 
             remaining = self.MAX_LOGIN_ATTEMPTS - attempt
-            if remaining > 0 and not self.db.get_setting_dead_man_switch():
+            if remaining > 0:
                 TerminalUI.show_error(f"ʙłęᴅɴᴇ ʜᴀsłᴏ. ᴘᴏᴢᴏsᴛᴀłᴏ ᴘʀóʙ:{remaining}")
-            if remaining > 0 and self.db.get_setting_dead_man_switch():
-                # TODO - metoda która usuwa baze danych albo clearuje baze vault()
+                TerminalUI.clear_screen()
+            elif remaining == 0 and self.db.get_setting_dead_man_switch():
                 self.db.delete_master_secrets()
                 self.db.delete_vault()
+                TerminalUI.clear_screen()
                 TerminalUI.show_error(
                     f"Intruz - baza danych została bezpowrotnie usunięta!{remaining}"
                 )
+                TerminalUI.clear_screen()
             else:
                 TerminalUI.show_error("ᴘʀᴢᴇᴋʀᴏᴄᴢᴏɴᴏ ʟɪᴍɪᴛ ᴘʀóʙ. ᴢᴀᴍʏᴋᴀɴɪᴇ ᴀᴘʟɪᴋᴀᴄᴊɪ.")
 
@@ -195,12 +198,14 @@ class OnyxApp:
                 )
                 continue
 
-            if passwd_decrypted == passwd_check:
+            if passwd_decrypted != passwd_check:
                 TerminalUI.clear_screen()
                 TerminalUI.show_error(
                     f"Oba podane hasła muszą być {TerminalUI.RED}takie same!{TerminalUI.RESET}"
                 )
-                break
+                continue
+
+            break
 
         password = self.crypto.encrypt_data(passwd_decrypted)
 
@@ -210,6 +215,7 @@ class OnyxApp:
             TerminalUI.show_error("Błąd zapisu wpisu! Sprawdz baze danych.")
             TerminalUI.wait(2)
 
+        TerminalUI.clear_screen()
         TerminalUI.show_success("Prawidłowo zapisano wpis w bazie!")
         TerminalUI.wait(2)
 
@@ -769,48 +775,60 @@ class OnyxApp:
         check = self.db.get_setting_dead_man_switch()
 
         if not check:
+            print("\n")
             TerminalUI.show_info(
                 f"Aktualnie ustawienie dead_man_switch jest {TerminalUI.RED}wyłączone!{TerminalUI.RESET}"
             )
             choice = input("Czy chcesz ją włączyć [y/n]: ")
 
             if choice == "y":
-                pass
+                self.db.update_setting_dead_man_switch(True)
+                TerminalUI.show_info("Operacja wykonana z powodzeniem!")
+                TerminalUI.wait(1)
             else:
                 pass
         else:
+            print("\n")
             TerminalUI.show_info(
                 f"Aktualnie ustawienie dead_man_switch jest {TerminalUI.GREEN}włączone!{TerminalUI.RESET}"
             )
             choice = input("Czy chcesz ją wyłączyć [y/n]: ")
 
             if choice == "y":
-                pass
+                self.db.update_setting_dead_man_switch(False)
+                TerminalUI.show_info("Operacja wykonana z powodzeniem!")
+                TerminalUI.wait(1)
             else:
                 pass
 
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
-        TerminalUI.clear_screen()
-        TerminalUI.settings_menu()
-        choice = input(f"{TerminalUI.GRAY}Podaj swoj wybor: {TerminalUI.RESET}")
 
-        match choice:
-            case "1":
-                self._change_password()
-            case "2":
-                self._set_auto_clear_timer()
-            case "3":
-                pass
-            case "4":
-                pass
-            case "5":
-                self._backup_vault()
-            case "6":
-                self._export_data()
-            case "":
-                pass
-            case _:
-                pass
+        while True:
+            TerminalUI.clear_screen()
+            TerminalUI.settings_menu()
+            choice = input(
+                f"{TerminalUI.GRAY}Podaj swoj wybor (ENTER aby wyjść): {TerminalUI.RESET}"
+            )
 
-        TerminalUI.clear_screen()
+            match choice:
+                case "1":
+                    self._change_password()
+                case "2":
+                    self._set_auto_clear_timer()
+                case "3":
+                    pass
+                case "4":
+                    pass
+                case "5":
+                    self._backup_vault()
+                case "6":
+                    self._export_data()
+                case "7":
+                    self._dead_man_switch()
+                case "":
+                    TerminalUI.clear_screen()
+                    return
+                case _:
+                    TerminalUI.clear_screen()
+                    return
