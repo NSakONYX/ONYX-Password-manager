@@ -12,7 +12,7 @@ from src.ui import TerminalUI
 
 
 class OnyxApp:
-    MAX_LOGIN_ATTEMPTS = 3
+    MAX_LOGIN_ATTEMPTS = 5
 
     def __init__(self, db_path: str) -> None:
         """Inicjalizuje połączenie z bazą danych oraz silnik kryptograficzny."""
@@ -92,8 +92,13 @@ class OnyxApp:
                 return True
 
             remaining = self.MAX_LOGIN_ATTEMPTS - attempt
-            if remaining > 0:
+            if remaining > 0 and not self.db.get_setting_dead_man_switch():
                 TerminalUI.show_error(f"ʙłęᴅɴᴇ ʜᴀsłᴏ. ᴘᴏᴢᴏsᴛᴀłᴏ ᴘʀóʙ:{remaining}")
+            if remaining > 0 and self.db.get_setting_dead_man_switch():
+                # TODO - metoda która usuwa baze danych albo clearuje baze vault()
+                TerminalUI.show_error(
+                    f"Intruz - baza danych została bezpowrotnie usunięta!{remaining}"
+                )
             else:
                 TerminalUI.show_error("ᴘʀᴢᴇᴋʀᴏᴄᴢᴏɴᴏ ʟɪᴍɪᴛ ᴘʀóʙ. ᴢᴀᴍʏᴋᴀɴɪᴇ ᴀᴘʟɪᴋᴀᴄᴊɪ.")
 

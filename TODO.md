@@ -3,6 +3,7 @@
 ## CLI & Vault (`src/`)
 - [+] Dodać opcję dodawania nowego wpisu przez użytkownika w CLI (nazwa usługi, login, hasło własne lub wygenerowane)
 - [+] Poprawić wizualia przy pierwszym logowaniu / konfiguracji (czyszczenie ekranu po zakończeniu kroku)
+- [ ] Dodać wykonanie metody "dead man switch" z ustawień
 - [ ] Ujednolicić nazwy metod w `TerminalUI` na `prompt_*` / `show_*` (zamiana `get_input` / `get_password`)
 - [ ] Wdrożyć wyszukiwanie / podpowiedzi wpisów (tryb standardowy w pamięci + tryb firmowy pod większą bazę)
 - [ ] Poprawić logikę i nazewnictwo metody sprawdzającej pusty skarbiec w `database.py` (`is_vault_empty`)

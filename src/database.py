@@ -268,3 +268,13 @@ class Database:
             return True
         else:
             return None
+
+    def get_setting_dead_man_switch(self) -> bool:
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            out = cursor.execute(
+                "SELECT ? FROM settings WHERE id=1", ("dead_man_switch",)
+            )
+
+        conn.close()
+        return bool(out)
