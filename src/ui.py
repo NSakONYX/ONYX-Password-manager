@@ -161,10 +161,10 @@ class TerminalUI:
             business_mode=business_mode,
         )
 
-        @classmethod
-        def _color_tag(cls, tag: str, enabled: bool) -> str:
-            color = cls.GREEN if enabled else cls.RED
-            return f"{color}{tag}{cls.RESET}"
+    @classmethod
+    def _color_tag(cls, tag: str, enabled: bool) -> str:
+        color = cls.GREEN if enabled else cls.RED
+        return f"{color}{tag}{cls.RESET}"
 
     @classmethod
     def settings_menu_second_piece(
@@ -174,7 +174,6 @@ class TerminalUI:
         business_mode: bool = False,
     ) -> None:
         """Wyświetla drugi człon menu opcji z kolorowym statusem włączenia."""
-        cls.clear_screen()
 
         options = [
             (
@@ -186,14 +185,13 @@ class TerminalUI:
             (f"{cls.PURPLE}[None]{cls.RESET}", " Powrót"),
         ]
 
-        print(f"{cls.PURPLE}{'-' * 10}Opcje (on/off){'-' * 25}{cls.RESET}")
+        print(f"{cls.PURPLE}{'━' * 10} Opcje (on/off) {'━' * 23}{cls.RESET}")
         for badge, label in options:
             print(f"{badge}{label}")
 
     @classmethod
     def settings_menu_first_piece(cls):
         """Wyświetla pierwszy człon menu opcji, z funkcjami do wykonania"""
-        TerminalUI.clear_screen()
 
         options = [
             (
@@ -206,7 +204,7 @@ class TerminalUI:
             ("[5] ", "Eksport danych (JSON/CSV)"),
         ]
 
-        print(f"{cls.PURPLE}{'━' * 10}Funkcje dodatkowe{'━' * 20}{cls.RESET}")
+        print(f"{cls.PURPLE}{'━' * 10} Funkcje dodatkowe {'━' * 20}{cls.RESET}")
         for index, menu_option in options:
             print(f"{cls.PURPLE}{index}{cls.RESET}{menu_option}")
 

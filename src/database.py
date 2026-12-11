@@ -296,6 +296,17 @@ class Database:
         conn.close()
         return bool(out[0])
 
+    def get_setting_clipboard_timeout(self) -> bool:
+        """Zwraca ustawienie clipboard_timeout (jeśli inne niz 0 - True)"""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            out = cursor.execute(
+                "SELECT auto_clear_timer FROM settings WHERE id=1"
+            ).fetchone()
+
+        conn.close()
+        return bool(out[0])
+
     def update_setting_dead_man_switch(self, sett: bool) -> None:
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
