@@ -146,22 +146,67 @@ class TerminalUI:
         print(f"\n{menu}")
 
     @classmethod
-    def settings_menu(cls):
+    def settings_menu(
+        cls,
+        clipboard_timeout: int,
+        dead_man_switch: bool,
+        business_mode: bool = False,
+    ) -> None:
+        """Wyświetla pełne menu ustawień skarbca."""
+        cls.clear_screen()
+        cls.settings_menu_first_piece()
+        cls.settings_menu_second_piece(
+            clipboard_timeout=clipboard_timeout,
+            dead_man_switch=dead_man_switch,
+            business_mode=business_mode,
+        )
+
+        @classmethod
+        def _color_tag(cls, tag: str, enabled: bool) -> str:
+            color = cls.GREEN if enabled else cls.RED
+            return f"{color}{tag}{cls.RESET}"
+
+    @classmethod
+    def settings_menu_second_piece(
+        cls,
+        clipboard_timeout: int,
+        dead_man_switch: bool,
+        business_mode: bool = False,
+    ) -> None:
+        """Wyświetla drugi człon menu opcji z kolorowym statusem włączenia."""
+        cls.clear_screen()
+
+        options = [
+            (
+                cls._color_tag("[6]", clipboard_timeout > 0),
+                " Czas aut. czyszczenia schowka",
+            ),
+            (cls._color_tag("[7]", dead_man_switch), " Dead man switch"),
+            (cls._color_tag("[8]", False), " Tryb dla firm / dużych zbiorów"),
+            (f"{cls.PURPLE}[None]{cls.RESET}", " Powrót"),
+        ]
+
+        print(f"{cls.PURPLE}{'-' * 10}Opcje (on/off){'-' * 25}{cls.RESET}")
+        for badge, label in options:
+            print(f"{badge}{label}")
+
+    @classmethod
+    def settings_menu_first_piece(cls):
+        """Wyświetla pierwszy człon menu opcji, z funkcjami do wykonania"""
         TerminalUI.clear_screen()
 
         options = [
-            ("[1] ", "Zmiana hasla glownego"),
-            ("[2] ", "Czas aut. czyszczenia schowka"),
-            ("[3] ", "Audyt sily hasel"),
-            ("[4] ", "Generator hasel"),
-            ("[5] ", "Kopia zapasowa skarbca"),
-            ("[6] ", "Eksport danych (JSON/CSV)"),
-            ("[7] ", "Dead man switch"),
-            ("[8] ", "Tryb dla firm / dużych zbiorów"),
-            ("[None] ", "Powrot"),
+            (
+                "[1] ",
+                "Zmiana hasla glownego",
+            ),
+            ("[2] ", "Audyt siły haseł"),
+            ("[3] ", "Generator haseł"),
+            ("[4] ", "Kopia zapasowa skarbca"),
+            ("[5] ", "Eksport danych (JSON/CSV)"),
         ]
 
-        print(f"{cls.PURPLE}{'━' * 35}{cls.RESET}")
+        print(f"{cls.PURPLE}{'━' * 10}Funkcje dodatkowe{'━' * 20}{cls.RESET}")
         for index, menu_option in options:
             print(f"{cls.PURPLE}{index}{cls.RESET}{menu_option}")
 

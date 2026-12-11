@@ -805,8 +805,10 @@ class OnyxApp:
         """Obsługuje podmenu ustawień skarbca."""
 
         while True:
-            TerminalUI.clear_screen()
-            TerminalUI.settings_menu()
+            TerminalUI.settings_menu(
+                clipboard_timeout=self.db.get_setting_clipboard_timeout(),
+                dead_man_switch=self.db.get_setting_dead_man_switch(),
+            )
             choice = input(
                 f"{TerminalUI.GRAY}Podaj swoj wybor (ENTER aby wyjść): {TerminalUI.RESET}"
             )
