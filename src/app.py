@@ -817,15 +817,15 @@ class OnyxApp:
                 case "1":
                     self._change_password()
                 case "2":
-                    self._set_auto_clear_timer()
+                    pass
                 case "3":
                     pass
                 case "4":
-                    pass
-                case "5":
                     self._backup_vault()
-                case "6":
+                case "5":
                     self._export_data()
+                case "6":
+                    self._set_auto_clear_timer()
                 case "7":
                     self._dead_man_switch()
                 case "":
