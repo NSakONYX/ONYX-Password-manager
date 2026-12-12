@@ -9,6 +9,7 @@
 - [ ] Ujednolicić nazwy metod w `TerminalUI` na `prompt_*` / `show_*` (zamiana `get_input` / `get_password`)
 - [ ] Wdrożyć wyszukiwanie / podpowiedzi wpisów (tryb standardowy w pamięci + tryb firmowy pod większą bazę)
 - [ ] Poprawić logikę i nazewnictwo metody sprawdzającej pusty skarbiec w `database.py` (`is_vault_empty`)
+- [x] Zapętlić metode usuwania przedmiotów
 
 ## Rdzeń w Ruście (`onyx_core`)
 - [ ] Zaimplementować generator haseł w `pass_generator.rs` (CSPRNG, walidacja długości, tryb `easy_to_use`, tasowanie Fisher-Yates)

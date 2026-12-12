@@ -493,45 +493,49 @@ class OnyxApp:
 
     def _delete_entry(self, entries: list) -> None:
         """Trwale usuwa wybrany wpis po 3-sekundowym ostrzeżeniu i potwierdzeniu."""
-        TerminalUI.clear_screen()
-
-        if self.db.if_valve_empty():
-            return
-
-        TerminalUI.show_entries(entries)
-
-        entry_id = self._prompt_entry_id("\nWybierz ID usługi lub Enter, aby wyjść: ")
-        if entry_id is None:
-            return
-
-        if not self.db.get_entry_by_id(entry_id):
-            TerminalUI.show_error("Nie znaleziono wpisu o takim ID.")
-            TerminalUI.pause()
-            return
-
-        for i in range(3):
+        while True:
             TerminalUI.clear_screen()
-            print(
-                f"\n{TerminalUI.RED}!DZIAŁANIE NIEODWRACALNE!{TerminalUI.YELLOW} "
-                f"- Zastanów się nad tą decyzją!{TerminalUI.GRAY} "
-                f"Potwierdzenie za {3 - i}{TerminalUI.RESET}"
-            )
-            time.sleep(1)
 
-        TerminalUI.clear_screen()
-        second_chance = (
-            input(
-                f"{TerminalUI.GRAY}Czy potwierdzasz usunięcie usługi? [y/n]: {TerminalUI.RESET}"
-            )
-            .strip()
-            .lower()
-        )
+            if self.db.if_valve_empty():
+                return
 
-        TerminalUI.clear_screen()
-        if second_chance == "y":
-            self.db.delete_entry(entry_id)
-            TerminalUI.show_success("Wpis usunięty pomyślnie!")
-            TerminalUI.pause()
+            TerminalUI.show_entries(entries)
+
+            entry_id = self._prompt_entry_id(
+                "\nWybierz ID usługi lub Enter, aby wyjść: "
+            )
+            if entry_id is None:
+                return
+
+            if not self.db.get_entry_by_id(entry_id):
+                TerminalUI.show_error("Nie znaleziono wpisu o takim ID.")
+                TerminalUI.pause()
+                continue
+
+            for i in range(3):
+                TerminalUI.clear_screen()
+                print(
+                    f"\n{TerminalUI.RED}!DZIAŁANIE NIEODWRACALNE!{TerminalUI.YELLOW} "
+                    f"- Zastanów się nad tą decyzją!{TerminalUI.GRAY} "
+                    f"Potwierdzenie za {3 - i}{TerminalUI.RESET}"
+                )
+                time.sleep(1)
+
+            TerminalUI.clear_screen()
+            second_chance = (
+                input(
+                    f"{TerminalUI.GRAY}Czy potwierdzasz usunięcie usługi? [y/n]: {TerminalUI.RESET}"
+                )
+                .strip()
+                .lower()
+            )
+
+            TerminalUI.clear_screen()
+            if second_chance == "y":
+                self.db.delete_entry(entry_id)
+                TerminalUI.show_success("Wpis usunięty pomyślnie!")
+                TerminalUI.pause()
+                return
 
     def change_main_password(self, new_password: str) -> bool:
         """Zmienia hasło główne i ponownie szyfruje cały skarbiec nowym kluczem."""
