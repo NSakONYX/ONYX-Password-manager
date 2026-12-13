@@ -51,6 +51,15 @@ fn random_index(rng: &mut OsRng, upper_bound: usize) -> usize {
     }
 }
 
+fn fisher_yates_shuffle(buf: &mut [u8], rng: &mut OsRng) {
+    if buf.len() <= 1 {
+        return;
+    }
+    for i in (1..buf.len()).rev() {
+        let j = random_index(rng, i + 1);
+        buf.swap(i, j);
+    }
+}
 
 pub fn generate_password(config: &GeneratorConfig) -> Result<String, GeneratorError>{
     todo!()
