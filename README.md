@@ -59,17 +59,17 @@ ONYX-Password-manager/
 ```
 ## Uruchomienie projektu
 
-### Wymagania
+### Wymagania wstępne
+* **Python 3.12+**
+* **Rust** (`rustc` oraz `cargo` — instalacja przez [rustup.rs](https://rustup.rs/))
 
-- Python 3.10 lub nowszy (wykorzystuje `match-case` oraz nowe adnotacje typów)
-
-### Instalacja
+### Instalacja i uruchomienie
 
 1. Sklonuj repozytorium:
    ```bash
-   git clone [https://github.com/](https://github.com/)<NSakONYXk>/ONYX-Password-manager.git
+   git clone [https://github.com/NSakONYXk/ONYX-Password-manager.git](https://github.com/NSakONYXk/ONYX-Password-manager.git)
    cd ONYX-Password-manager
-   
+   ```
 
 2. Utwórz i aktywuj środowisko wirtualne (`venv`):
    ```bash
@@ -80,12 +80,20 @@ ONYX-Password-manager/
    source venv/bin/activate
    ```
 
-3. Zainstaluj zależności:
+3. Zainstaluj zależności Pythona (w tym `maturin`):
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Uruchom aplikację:
+4. Skompiluj rozszerzenie Rust (`onyx_core`):
+   ```bash
+   cd onyx_core
+   maturin develop --release
+   cd ..
+   ```
+   *(Jeśli `Cargo.toml` leży w głównym katalogu repozytorium, pomiń `cd onyx_core` i `cd ..`.)*
+
+5. Uruchom aplikację:
    ```bash
    python main.py
    ```
