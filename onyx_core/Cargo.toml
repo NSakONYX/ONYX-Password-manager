@@ -9,4 +9,5 @@ name = "onyx_core"
 crate-type = ["cdylib"]
 
 [dependencies]
-pyo3 = "0.29.0"
+rand = "0.8"
+pyo3 = { version = "0.22", features = ["extension-module"] }
