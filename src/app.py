@@ -840,11 +840,22 @@ class OnyxApp:
                 f"\n{TerminalUI.PURPLE}Wygenerowane hasło:{TerminalUI.RESET} {password}"
             )
 
-        except ValueError as e:
-            # Łapie zarówno zły int() z inputu, jak i PyValueError rzucony z Rusta
-            TerminalUI.show_error(str(e))
+            choice = input(
+                f"\n{TerminalUI.GRAY}[1] Skopiuj do schowka (60s) | [ENTER] Wróć: {TerminalUI.RESET}"
+            ).strip()
+            TerminalUI.clear_screen()
 
-        input(f"\n{TerminalUI.GRAY}Naciśnij ENTER, aby wrócić...{TerminalUI.RESET}")
+            if choice == "1":
+                ClipboardManager.copy(password)
+                ClipboardManager.schedule_clear(password, 60)
+                print(
+                    f"{TerminalUI.PURPLE}Skopiowano! Schowek wyczyści się za 60 sekund.{TerminalUI.RESET}"
+                )
+                input(
+                    f"{TerminalUI.GRAY}Naciśnij ENTER, aby wrócić...{TerminalUI.RESET}"
+                )
+        except ValueError as e:
+            TerminalUI.show_error(str(e))
 
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
