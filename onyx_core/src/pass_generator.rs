@@ -61,7 +61,61 @@ fn fisher_yates_shuffle(buf: &mut [u8], rng: &mut OsRng) {
     }
 }
 
-pub fn generate_password(config: &GeneratorConfig) -> Result<String, GeneratorError>{
-    todo!()
+pub fn generate_password(cfg: GeneratorConfig) -> Result<String, String> {
+    if cfg.length < 4 {
+        return Err("Długość hasła musi wynosić co najmniej 4 znaki.".to_string());
+    }
+    if cfg.length > 256 {
+        return Err("Maksymalna długość hasła to 256 znaków.".to_string());
+    }
+
+    let mut active_pools: Vec<&[u8]> = Vec::new();
+    if cfg.use_lowercase {
+        active_pools.push(if cfg.easy_to_use { LOWER_EASY } else { LOWER_ALL });
+    }
+    if cfg.use_uppercase {
+        active_pools.push(if cfg.easy_to_use { UPPER_EASY } else { UPPER_ALL });
+    }
+    if cfg.use_digits {
+        active_pools.push(if cfg.easy_to_use { DIGITS_EASY } else { DIGITS_ALL });
+    }
+    if cfg.use_symbols {
+        active_pools.push(if cfg.easy_to_use { SYMBOLS_EASY } else { SYMBOLS_ALL });
+    }
+
+    if active_pools.is_empty() {
+        return Err("Musisz wybrać co najmniej jedną kategorię znaków.".to_string());
+    }
+    if cfg.length < active_pools.len() {
+        return Err(format!(
+            "Długość hasła ({}) jest mniejsza niż liczba wybranych kategorii ({}).",
+            cfg.length,
+            active_pools.len()
+        ));
+    }
+
+    let mut combined_pool: Vec<u8> = Vec::new();
+    for pool in &active_pools {
+        combined_pool.extend_from_slice(pool);
+    }
+
+    let mut rng = OsRng;
+    let mut password_bytes: Vec<u8> = Vec::with_capacity(cfg.length);
+
+    for pool in &active_pools {
+        let idx = random_index(&mut rng, pool.len());
+        password_bytes.push(pool[idx]);
+    }
+
+   
+    while password_bytes.len() < cfg.length {
+        let idx = random_index(&mut rng, combined_pool.len());
+        password_bytes.push(combined_pool[idx]);
+    }
+
+    fisher_yates_shuffle(&mut password_bytes, &mut rng);
+
+    String::from_utf8(password_bytes)
+        .map_err(|e| format!("Błąd kodowania UTF-8 wygenerowanego hasła: {e}"))
 }
 
