@@ -39,6 +39,19 @@ impl Default for GeneratorConfig {
     }
 }
 
+
+fn random_index(rng: &mut OsRng, upper_bound: usize) -> usize {
+    debug_assert!(upper_bound > 0);
+    let max_valid = (u64::MAX / upper_bound as u64) * (upper_bound as u64);
+    loop {
+        let val = rng.next_u64();
+        if val < max_valid {
+            return (val % upper_bound as u64) as usize;
+        }
+    }
+}
+
+
 pub fn generate_password(config: &GeneratorConfig) -> Result<String, GeneratorError>{
     todo!()
 }
