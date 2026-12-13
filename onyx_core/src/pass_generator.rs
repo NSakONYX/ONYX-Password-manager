@@ -4,19 +4,14 @@ use rand::RngCore;
 const LOWER_ALL: &[u8] = b"abcdefghijklmnopqrstuvwxyz";
 const UPPER_ALL: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const DIGITS_ALL: &[u8] = b"0123456789";
-const SYMBOLS_ALL: &[u8] = b"!@#$%^&*()-_=+[]{};:,.?/";#
+const SYMBOLS_ALL: &[u8] = b"!@#$%^&*()-_=+[]{};:,.?/";
 
 const LOWER_EASY: &[u8] = b"abcdefghijkmnpqrstuvwxyz";
 const UPPER_EASY: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ";
 const DIGITS_EASY: &[u8] = b"23456789";
 const SYMBOLS_EASY: &[u8] = b"!@#$%^&*-_=+?";
 
-
-[derive(Debug)]
-pub enum GeneratorError{
-    InvalidLength(usize),
-    EmptyCharset,
-}
+#[derive(Debug, Clone, Copy)]
 pub struct GeneratorConfig {
     pub length: usize,
     pub use_lower: bool,
@@ -34,11 +29,10 @@ impl Default for GeneratorConfig {
             use_upper: true,
             use_digits: true,
             use_symbols: true,
-            easy_to_use: true,
+            easy_to_use: false,
         }
     }
 }
-
 
 fn random_index(rng: &mut OsRng, upper_bound: usize) -> usize {
     debug_assert!(upper_bound > 0);
@@ -70,10 +64,10 @@ pub fn generate_password(cfg: GeneratorConfig) -> Result<String, String> {
     }
 
     let mut active_pools: Vec<&[u8]> = Vec::new();
-    if cfg.use_lowercase {
+    if cfg.use_lower {
         active_pools.push(if cfg.easy_to_use { LOWER_EASY } else { LOWER_ALL });
     }
-    if cfg.use_uppercase {
+    if cfg.use_upper {
         active_pools.push(if cfg.easy_to_use { UPPER_EASY } else { UPPER_ALL });
     }
     if cfg.use_digits {
@@ -107,7 +101,6 @@ pub fn generate_password(cfg: GeneratorConfig) -> Result<String, String> {
         password_bytes.push(pool[idx]);
     }
 
-   
     while password_bytes.len() < cfg.length {
         let idx = random_index(&mut rng, combined_pool.len());
         password_bytes.push(combined_pool[idx]);
@@ -118,8 +111,6 @@ pub fn generate_password(cfg: GeneratorConfig) -> Result<String, String> {
     String::from_utf8(password_bytes)
         .map_err(|e| format!("Błąd kodowania UTF-8 wygenerowanego hasła: {e}"))
 }
-
-
 
 #[cfg(test)]
 mod tests {

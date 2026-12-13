@@ -10,4 +10,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 rand = "0.8"
-pyo3 = { version = "0.22", features = ["extension-module"] }
+pyo3 = { version = "0.30", features = ["extension-module"] }
+
+
+[env]
+PYO3_USE_ABI3_FORWARD_COMPATIBILITY = "1"
