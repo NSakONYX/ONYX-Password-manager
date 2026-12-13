@@ -10,9 +10,11 @@
 - [ ] Wdrożyć wyszukiwanie / podpowiedzi wpisów (tryb standardowy w pamięci + tryb firmowy pod większą bazę)
 - [ ] Poprawić logikę i nazewnictwo metody sprawdzającej pusty skarbiec w `database.py` (`is_vault_empty`)
 - [x] Zapętlić metode usuwania przedmiotów
+- [ ] Dodanie opcji (on/off), która daje możliwość wymuszenia wpisania hasła głównbego przy krytycznych operacjach
+
 
 ## Rdzeń w Ruście (`onyx_core`)
-- [ ] Zaimplementować generator haseł w `pass_generator.rs` (CSPRNG, walidacja długości, tryb `easy_to_use`, tasowanie Fisher-Yates)
+- [x] Zaimplementować generator haseł w `pass_generator.rs` (CSPRNG, walidacja długości, tryb `easy_to_use`, tasowanie Fisher-Yates)
 - [ ] Zaimplementować audytor siły haseł w `pass_auditor.rs`
 - [ ] Wystawić funkcje generatora i audytora przez `PyO3` w `lib.rs` i podpiąć je w `app.py`
 - [ ] Dopisać testy jednostkowe w Ruście (`cargo test`)
