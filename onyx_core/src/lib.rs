@@ -5,6 +5,7 @@ mod pass_generator;
 use pass_generator::{generate_password, GeneratorConfig};
 
 #[pyfunction]
+#[pyo3(name = "generate_password")]
 #[pyo3(signature = (
     length = 16,
     use_lower = true,

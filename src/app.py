@@ -5,6 +5,7 @@ from datetime import datetime
 from getpass import getpass
 from pathlib import Path
 
+import onyx_core
 from src.clipboard import ClipboardManager
 from src.crypto import CryptoEngine
 from src.database import Database
@@ -805,6 +806,46 @@ class OnyxApp:
             else:
                 pass
 
+    def _generate_password(self) -> None:
+        """Uruchamia generator haseł z modułu Rust (onyx_core)."""
+        TerminalUI.clear_screen()
+
+        try:
+            length_input = input(
+                f"{TerminalUI.GRAY}Długość hasła [ENTER = 16]: {TerminalUI.RESET}"
+            ).strip()
+            length = int(length_input) if length_input else 16
+
+            easy_input = (
+                input(
+                    f"{TerminalUI.GRAY}Unikać mylących znaków (0/O, 1/l/I)? [t/N]: {TerminalUI.RESET}"
+                )
+                .strip()
+                .lower()
+            )
+            easy_to_use = easy_input in ("t", "tak", "y", "yes")
+
+            password = onyx_core.generate_password(
+                length=length,
+                use_lower=True,
+                use_upper=True,
+                use_digits=True,
+                use_symbols=True,
+                easy_to_use=easy_to_use,
+            )
+
+            TerminalUI.clear_screen()
+
+            print(
+                f"\n{TerminalUI.PURPLE}Wygenerowane hasło:{TerminalUI.RESET} {password}"
+            )
+
+        except ValueError as e:
+            # Łapie zarówno zły int() z inputu, jak i PyValueError rzucony z Rusta
+            TerminalUI.show_error(str(e))
+
+        input(f"\n{TerminalUI.GRAY}Naciśnij ENTER, aby wrócić...{TerminalUI.RESET}")
+
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
 
@@ -823,7 +864,7 @@ class OnyxApp:
                 case "2":
                     pass
                 case "3":
-                    pass
+                    self._generate_password()
                 case "4":
                     self._backup_vault()
                 case "5":
