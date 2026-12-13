@@ -92,7 +92,7 @@ class OnyxApp:
             TerminalUI.clear_screen()
 
             if self.crypto.authenticate(passwd, auth_salt, auth_hash, enc_salt):
-                TerminalUI.show_info("ᴢᴀʟᴏɢᴏᴡᴀɴᴏ ᴘᴏᴍʏśʟɴɪᴇ.\n")
+                TerminalUI.show_info("ʜᴀꜱłᴏ ᴘʀᴀᴡɪᴅłᴏᴡᴇ.\n")
                 return True
 
             remaining = self.MAX_LOGIN_ATTEMPTS - attempt
@@ -110,6 +110,7 @@ class OnyxApp:
             else:
                 TerminalUI.show_error("ᴘʀᴢᴇᴋʀᴏᴄᴢᴏɴᴏ ʟɪᴍɪᴛ ᴘʀóʙ. ᴢᴀᴍʏᴋᴀɴɪᴇ ᴀᴘʟɪᴋᴀᴄᴊɪ.")
 
+        TerminalUI.clear_screen()
         return False
 
     def _main_loop(self) -> None:
@@ -807,7 +808,7 @@ class OnyxApp:
                 pass
 
     def _generate_password(self) -> None:
-        """Uruchamia generator haseł z modułu Rust (onyx_core)."""
+        """Uruchamia generator haseł z modułu Rust (onyx_core)"""
         TerminalUI.clear_screen()
 
         try:
@@ -840,22 +841,25 @@ class OnyxApp:
                 f"\n{TerminalUI.PURPLE}Wygenerowane hasło:{TerminalUI.RESET} {password}"
             )
 
-            choice = input(
-                f"\n{TerminalUI.GRAY}[1] Skopiuj do schowka (60s) | [ENTER] Wróć: {TerminalUI.RESET}"
-            ).strip()
-            TerminalUI.clear_screen()
-
-            if choice == "1":
-                ClipboardManager.copy(password)
-                ClipboardManager.schedule_clear(password, 60)
-                print(
-                    f"{TerminalUI.PURPLE}Skopiowano! Schowek wyczyści się za 60 sekund.{TerminalUI.RESET}"
-                )
-                input(
-                    f"{TerminalUI.GRAY}Naciśnij ENTER, aby wrócić...{TerminalUI.RESET}"
-                )
         except ValueError as e:
             TerminalUI.show_error(str(e))
+
+        input(f"\n{TerminalUI.GRAY}Naciśnij ENTER, aby wrócić...{TerminalUI.RESET}")
+
+    def _clear_vault(self) -> None:
+        TerminalUI.clear_screen()
+
+        if self._handle_auth():
+            print(
+                f"Operacja usuwa {TerminalUI.RED}wszystkie{TerminalUI.RESET} zapisane wpisy z bazy.{TerminalUI.RED} Upewnij się, że zrobiłeś backup bazy!{TerminalUI.RESET}"
+            )
+            choice = input("(1) aby usunąć, ENTER aby cofnąć: ")
+
+            if choice == "1":
+                self.db.delete_vault()
+                TerminalUI.clear_screen()
+                TerminalUI.show_info("Wszystkie wpisy usunięte pomyślnie")
+                TerminalUI.wait(1)
 
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
@@ -881,8 +885,10 @@ class OnyxApp:
                 case "5":
                     self._export_data()
                 case "6":
-                    self._set_auto_clear_timer()
+                    self._clear_vault()
                 case "7":
+                    self._set_auto_clear_timer()
+                case "8":
                     self._dead_man_switch()
                 case "":
                     TerminalUI.clear_screen()

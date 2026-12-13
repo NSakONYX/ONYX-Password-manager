@@ -4,7 +4,7 @@
 - [x] Dodać opcję dodawania nowego wpisu przez użytkownika w CLI (nazwa usługi, login, hasło własne lub wygenerowane)
 - [x] Poprawić wizualia przy pierwszym logowaniu / konfiguracji (czyszczenie ekranu po zakończeniu kroku)
 - [x] Dodać wykonanie metody "dead man switch" z ustawień
-- [ ] Dodać możliwość usunięcia wszystkich wpisów na raz z vault
+- [x] Dodać możliwość usunięcia wszystkich wpisów na raz z vault
 - [x] Zmiana wizualna ustawień (kolor w zależności od ustawienia itd)
 - [ ] Ujednolicić nazwy metod w `TerminalUI` na `prompt_*` / `show_*` (zamiana `get_input` / `get_password`)
 - [ ] Wdrożyć wyszukiwanie / podpowiedzi wpisów (tryb standardowy w pamięci + tryb firmowy pod większą bazę)
