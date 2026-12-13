@@ -119,3 +119,42 @@ pub fn generate_password(cfg: GeneratorConfig) -> Result<String, String> {
         .map_err(|e| format!("Błąd kodowania UTF-8 wygenerowanego hasła: {e}"))
 }
 
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn generates_requested_length() {
+        let pwd = generate_password(GeneratorConfig {
+            length: 24,
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(pwd.len(), 24);
+    }
+
+    #[test]
+    fn rejects_too_short_password() {
+        let err = generate_password(GeneratorConfig {
+            length: 3,
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(err.contains("co najmniej 4"));
+    }
+
+    #[test]
+    fn easy_mode_avoids_ambiguous_chars() {
+        let pwd = generate_password(GeneratorConfig {
+            length: 64,
+            easy_to_use: true,
+            ..Default::default()
+        })
+        .unwrap();
+        for ch in ['0', 'O', '1', 'l', 'I'] {
+            assert!(!pwd.contains(ch), "Znaleziono dwuznaczny znak: {ch}");
+        }
+    }
+}
