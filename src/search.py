@@ -14,6 +14,18 @@ class searchEngine:
             entries, query, col_idx=1, limit=limit, min_score=min_score
         )
 
+    def search_by_login(
+        self,
+        entries: list[tuple[int, str, str]],
+        query: str,
+        limit: int = 10,
+        min_score: float = 40.0,
+    ) -> list[tuple[int, str, str]]:
+
+        return self._search_column(
+            entries, query, col_idx=2, limit=limit, min_score=min_score
+        )
+
     def _search_column(
         self,
         entries: list[tuple[int, str, str]],
