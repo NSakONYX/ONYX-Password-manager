@@ -9,6 +9,10 @@ class searchEngine:
         limit: int = 10,
         min_score: float = 40.0,
     ) -> tuple[int, str, str]:
+        """
+        Metoda która przeszukuje wszystkie wpisy w bazie danych i zwraca
+        najlepiej dobrane dla konkretnego zapytania na podstawie nazwy serwisu.
+        """
 
         return self._search_column(
             entries, query, col_idx=1, limit=limit, min_score=min_score
@@ -21,6 +25,10 @@ class searchEngine:
         limit: int = 10,
         min_score: float = 40.0,
     ) -> list[tuple[int, str, str]]:
+        """
+        Metoda która przeszukuje wszystkie wpisy w bazie danych i zwraca
+        najlepiej dobrane dla konkretnego zapytania na podstawie loginu.
+        """
 
         return self._search_column(
             entries, query, col_idx=2, limit=limit, min_score=min_score
@@ -34,6 +42,7 @@ class searchEngine:
         limit: int,
         min_score: float,
     ) -> list[tuple[int, str, str]]:
+        """Metoda odpowiedzialna za logike wyszukiwania każdego wpisu i sortowanie outputu."""
 
         que = query.strip().casefold()
         if not que:
@@ -51,6 +60,7 @@ class searchEngine:
 
     @staticmethod
     def _score_field(query: str, field_value: str) -> float:
+        """Metoda prywatna odpowiedzialna za punktacje wyników, na której podstawie są one wyświetlane"""
         text = field_value.casefold()
         if not text:
             return 0.0
