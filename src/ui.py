@@ -184,10 +184,10 @@ class TerminalUI:
             (cls._color_tag("[9]", False), " Tryb dla firm / dużych zbiorów"),
         ]
 
-        print(f"{cls.PURPLE}{'━' * 10} Opcje (on/off) {'━' * 23}{cls.RESET}")
+        print(f"{cls.PURPLE}{'━' * 10} Opcje (on/off) {'━' * 13}{cls.RESET}")
         for badge, label in options:
             print(f"{badge}{label}")
-        print(f"{cls.PURPLE}{'━' * 10}{'━' * 39}{cls.RESET}")
+        print(f"{cls.PURPLE}{'━' * 10}{'━' * 29}{cls.RESET}")
 
     @classmethod
     def settings_menu_first_piece(cls):
@@ -205,7 +205,7 @@ class TerminalUI:
             ("[6] ", "Zerowanie bazy wpisów"),
         ]
 
-        print(f"{cls.PURPLE}{'━' * 10} Funkcje dodatkowe {'━' * 20}{cls.RESET}")
+        print(f"{cls.PURPLE}{'━' * 10} Funkcje dodatkowe {'━' * 10}{cls.RESET}")
         for index, menu_option in options:
             print(f"{cls.PURPLE}{index}{cls.RESET}{menu_option}")
 

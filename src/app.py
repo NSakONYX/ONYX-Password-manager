@@ -609,9 +609,12 @@ class OnyxApp:
             TerminalUI.pause()
             return
 
+        TerminalUI.clear_screen()
+
         password = TerminalUI.get_password(
             "Potwierdź hasłem głównym (Enter aby anulować): "
         )
+        TerminalUI.clear_screen()
         if not password:
             return
 
@@ -622,7 +625,7 @@ class OnyxApp:
             return
 
         auth_salt, auth_hash, enc_salt = creds
-        if not CryptoEngine().authenticate(password, auth_salt, auth_hash, enc_salt):
+        if not self.crypto.authenticate(password, auth_salt, auth_hash, enc_salt):
             TerminalUI.show_error("Nieprawidłowe hasło główne.")
             TerminalUI.pause()
             return
@@ -892,12 +895,14 @@ class OnyxApp:
         priority = {"SŁABE": 0, "ŚREDNIE": 1, "SILNE": 2, "BARDZO SILNE": 3}
         report.sort(key=lambda r: (priority.get(r.status, 99), r.effective_bits))
 
-        print(f"\n{'ID':<4} {'SERWIS':<18} {'SIŁA':<14} {'ENTROPIA':<10} UWAGI")
-        print("-" * 80)
+        print(
+            f"\n{TerminalUI.PURPLE}{'ID':<4} {'SERWIS':<18} {'SIŁA':<14} {'ENTROPIA':<10} UWAGI{TerminalUI.RESET}"
+        )
+        print("━" * 150)
         for item in report:
             notes = "; ".join(item.reasons) if item.reasons else "Brak zastrzeżeń"
             print(
-                f"{item.id:<4} {item.service:<18} {item.status:<14} "
+                f"{TerminalUI.PURPLE}{item.id:<4}{TerminalUI.RESET} {item.service:<18} {item.status:<14} "
                 f"{item.effective_bits:>5.1f} bit  {notes}"
             )
 
