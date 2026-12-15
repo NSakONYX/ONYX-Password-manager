@@ -9,6 +9,7 @@ import onyx_core
 from src.clipboard import ClipboardManager
 from src.crypto import CryptoEngine
 from src.database import Database
+from src.search import SearchEngine
 from src.ui import TerminalUI
 
 
@@ -115,6 +116,7 @@ class OnyxApp:
 
     def _main_loop(self) -> None:
         """Obsługuje główną pętlę nawigacji aplikacji."""
+        self.seed_demo_entries()
         while True:
             TerminalUI.show_main_menu()
             choice = TerminalUI.get_input()
@@ -135,10 +137,34 @@ class OnyxApp:
                     TerminalUI.show_error("ɴɪᴇᴘʀᴀᴡɪᴅłᴏᴡᴀ ᴏᴘᴄᴊᴀ. ᴡʏʙɪᴇʀᴢ 1, 2 ʟᴜʙ 3.\n")
                     TerminalUI.clear_screen()
 
-    def _search_for_entry(self) -> None:
-        TerminalUI.clear_screen()
-        TerminalUI.show_info("Metoda w budowie.")
-        TerminalUI.pause()
+    def _search_loop(self) -> None:
+        self.search = SearchEngine()
+
+        while True:
+            TerminalUI.clear_screen()
+            entries = self.db.get_all_services()
+            TerminalUI.show_entries(entries)
+
+            choice = input(
+                f"Możliwe opcje wyszukania:\n{TerminalUI.GREEN}[1]{TerminalUI.RESET} wyszukiwanie po nazwie serwisu  {TerminalUI.GREEN}[2]{TerminalUI.RESET} wyszukiwanie po loginie  {TerminalUI.RED}[ENTER]{TerminalUI.RESET} powrót\nTwój wybór: "
+            )
+
+            if choice == "1":
+                TerminalUI.clear_screen()
+                fraze = input("Podaj nazwę serwisu: ")
+                found = self.search.search_by_service(entries, fraze, 10, 40.0)
+                TerminalUI.show_entries(found)
+                input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść{TerminalUI.RESET}")
+                break
+            elif choice == "2":
+                TerminalUI.clear_screen()
+                fraze = input("Podaj nazwę login: ")
+                found = self.search.search_by_login(entries, fraze, 10, 40.0)
+                TerminalUI.show_entries(found)
+                input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść{TerminalUI.RESET}")
+                break
+            else:
+                break
 
     def _vault_loop(self) -> None:
         """Wyświetla listę wpisów i obsługuje akcje na skarbcu."""
@@ -171,7 +197,7 @@ class OnyxApp:
                 case "5":
                     self._delete_entry(entries)
                 case "6":
-                    self._search_for_entry()
+                    self._search_loop()
                 case "":
                     TerminalUI.clear_screen()
                     break

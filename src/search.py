@@ -1,7 +1,7 @@
 from difflib import SequenceMatcher
 
 
-class searchEngine:
+class SearchEngine:
     def search_by_service(
         self,
         entries: list[tuple[int, str, str]],
@@ -51,7 +51,7 @@ class searchEngine:
         scored: list[tuple[float, tuple[int, str, str]]] = []
 
         for entry in entries:
-            score = self._score.field(que, entry[col_idx])
+            score = self._score_field(que, entry[col_idx])
             if score >= min_score:
                 scored.append((score, entry))
 
