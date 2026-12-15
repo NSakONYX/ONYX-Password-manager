@@ -182,12 +182,12 @@ class TerminalUI:
             ),
             (cls._color_tag("[8]", dead_man_switch), " Dead man switch"),
             (cls._color_tag("[9]", False), " Tryb dla firm / dużych zbiorów"),
-            (f"{cls.PURPLE}\n[None]{cls.RESET}", " Powrót"),
         ]
 
         print(f"{cls.PURPLE}{'━' * 10} Opcje (on/off) {'━' * 23}{cls.RESET}")
         for badge, label in options:
             print(f"{badge}{label}")
+        print(f"{cls.PURPLE}{'━' * 10}{'━' * 39}{cls.RESET}")
 
     @classmethod
     def settings_menu_first_piece(cls):

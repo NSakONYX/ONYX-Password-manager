@@ -21,30 +21,6 @@ class OnyxApp:
         self.db = Database(db_path)
         self.crypto = CryptoEngine()
 
-    def seed_demo_entries(self) -> None:
-        """Dodaje 15 przykładowych wpisów testowych do skarbca."""
-        demo_data = [
-            ("Netflix", "jan.kowalski@gmail.com", "N3tfl!x_Stream99"),
-            ("Spotify", "jan.kowalski@gmail.com", "Sp0tify#Music2026"),
-            ("GitHub", "nixon-dev", "Gh_Token!7721xZ"),
-            ("Discord", "nixon#0001", "D1sc0rd_V0ice!88"),
-            ("Steam", "nixon_pl", "St3am$Valve2025"),
-            ("Allegro", "jan.kowalski@gmail.com", "All3gro_Zakupy44"),
-            ("mBank", "10948271", "mB@nk_Secur3!09"),
-            ("Revolut", "jan.kowalski@gmail.com", "R3v0lut#Card771"),
-            ("XTB", "jan.kowalski@gmail.com", "XTB_Tr@ding2026!"),
-            ("Gmail", "jan.kowalski@gmail.com", "G00gl3_Mail#912"),
-            ("Instagram", "urbexowe_fotografie", "Inst@_Photo!551"),
-            ("YouTube", "jan.kowalski@gmail.com", "YT_Ch@nnel8821"),
-            ("Amazon", "jan.kowalski@gmail.com", "Am@zon_Prim3!22"),
-            ("ChatGPT", "jan.kowalski@gmail.com", "Op3nAI_Key#404"),
-            ("Binance", "jan.kowalski@gmail.com", "B1n@nce_Spot991"),
-        ]
-
-        for service, login, password in demo_data:
-            encrypted = self.crypto.encrypt_data(password)
-            self.db.add_entry(service, login, encrypted)
-
     def run(self) -> None:
         """Uruchamia aplikację: wyświetla baner, autoryzuje użytkownika i otwiera menu."""
         TerminalUI.clear_screen()
@@ -54,6 +30,8 @@ class OnyxApp:
             TerminalUI.wait(1)
             TerminalUI.clear_screen()
             return
+
+        # seed_test_entries(self.db, self.crypto)
 
         TerminalUI.wait(1)
         TerminalUI.clear_screen()
@@ -116,7 +94,6 @@ class OnyxApp:
 
     def _main_loop(self) -> None:
         """Obsługuje główną pętlę nawigacji aplikacji."""
-        self.seed_demo_entries()
         while True:
             TerminalUI.show_main_menu()
             choice = TerminalUI.get_input()
@@ -152,16 +129,24 @@ class OnyxApp:
             if choice == "1":
                 TerminalUI.clear_screen()
                 fraze = input("Podaj nazwę serwisu: ")
+                TerminalUI.clear_screen()
+                print(
+                    f"{TerminalUI.PURPLE}{'━' * 10} Najlepsze dopasowania dla: {fraze} {'━' * 10}{TerminalUI.RESET}"
+                )
                 found = self.search.search_by_service(entries, fraze, 10, 40.0)
                 TerminalUI.show_entries(found)
-                input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść{TerminalUI.RESET}")
+                input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść...{TerminalUI.RESET}")
                 break
             elif choice == "2":
                 TerminalUI.clear_screen()
                 fraze = input("Podaj nazwę login: ")
+                TerminalUI.clear_screen()
+                print(
+                    f"{TerminalUI.PURPLE}{'━' * 10} Najlepsze dopasowania dla: {fraze} {'━' * 10}{TerminalUI.RESET}"
+                )
                 found = self.search.search_by_login(entries, fraze, 10, 40.0)
                 TerminalUI.show_entries(found)
-                input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść{TerminalUI.RESET}")
+                input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść...{TerminalUI.RESET}")
                 break
             else:
                 break
@@ -916,7 +901,7 @@ class OnyxApp:
                 f"{item.effective_bits:>5.1f} bit  {notes}"
             )
 
-        input("\n{TerminalUI.GRAY}Naciśnij ENTER aby kontynuować...{TerminalUI.RESET}")
+        input(f"\n{TerminalUI.GRAY}Naciśnij ENTER aby kontynuować...{TerminalUI.RESET}")
 
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
@@ -947,6 +932,10 @@ class OnyxApp:
                     self._set_auto_clear_timer()
                 case "8":
                     self._dead_man_switch()
+                case "9":
+                    TerminalUI.clear_screen()
+                    print("Funkcja w budowie")
+                    TerminalUI.wait(3)
                 case "":
                     TerminalUI.clear_screen()
                     return

@@ -12,7 +12,7 @@
 - [x] Zapętlić metode usuwania przedmiotów
 - [ ] Dodanie opcji (on/off), która daje możliwość wymuszenia wpisania hasła głównego przy krytycznych operacjach
 - [ ] Dodanie trybu dla firm/managera urządzeń
-- [ ] Dodanie możliwości expportu audytu hasel do excela
+- [ ] Dodanie możliwości expportu audytu hasel do excela wraz z mozliwoscia skopiowania hasla danego wpisu w tym samym miejscu
 
 
 ## Rdzeń w Ruście (`onyx_core`)
