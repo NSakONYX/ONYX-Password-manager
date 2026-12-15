@@ -48,9 +48,9 @@ class TerminalUI:
         3: wyjdz
         """
 
-        print("      1. Pokaż zapisane hasła")
-        print("      2.     Ustawienia")
-        print("      3.       Wyjdź\n\n")
+        print(f"   {TerminalUI.PURPLE}[1]{TerminalUI.RESET} Pokaż zapisane hasła")
+        print(f"   {TerminalUI.PURPLE}[2]{TerminalUI.RESET}     Ustawienia")
+        print(f"   {TerminalUI.PURPLE}[3]{TerminalUI.RESET}       Wyjdź\n")
 
     @staticmethod
     def get_input(prompt: str = "Wybierz opcję: ") -> str:
@@ -181,7 +181,7 @@ class TerminalUI:
                 " Czas aut. czyszczenia schowka",
             ),
             (cls._color_tag("[8]", dead_man_switch), " Dead man switch"),
-            (cls._color_tag("[9]", False), " Tryb dla firm / dużych zbiorów"),
+            (cls._color_tag("[9]", False), " Tryb dla firm / menager urządzeń"),
         ]
 
         print(f"{cls.PURPLE}{'━' * 10} Opcje (on/off) {'━' * 13}{cls.RESET}")
