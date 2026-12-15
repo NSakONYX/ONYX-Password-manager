@@ -3,6 +3,7 @@ use pyo3::prelude::*;
 
 mod pass_generator;
 use pass_generator::{generate_password, GeneratorConfig};
+mod pass_audit;
 
 #[pyfunction]
 #[pyo3(name = "generate_password")]
@@ -37,5 +38,13 @@ fn py_generate_password(
 #[pymodule]
 fn onyx_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_generate_password, m)?)?;
+    Ok(())
+}
+
+#[pymodule]
+fn onyx_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    // m.add_function(wrap_pyfunction!(pass_gen::generate_password, m)?)?;
+    m.add_function(wrap_pyfunction!(pass_audit::audit_vault, m)?)?;
+    m.add_class::<pass_audit::AuditResult>()?;
     Ok(())
 }
