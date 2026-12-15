@@ -214,6 +214,13 @@ class Database:
             cursor.execute("SELECT id, encrypted_password FROM vault")
             return cursor.fetchall()
 
+    def get_all_entries_with_passwords(self) -> list[tuple[int, str, str, bytes]]:
+        """Pobiera ID i zaszyfrowane hasła wszystkich wpisów do ponownego szyfrowania."""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT id, service, login, encrypted_password FROM vault")
+            return cursor.fetchall()
+
     def update_master_and_vault(
         self,
         auth_salt: bytes,

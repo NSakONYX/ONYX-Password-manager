@@ -887,6 +887,37 @@ class OnyxApp:
                 TerminalUI.show_info("Wszystkie wpisy usunięte pomyślnie")
                 TerminalUI.wait(1)
 
+    def run_password_audit(self) -> None:
+        TerminalUI.clear_screen()
+        raw_rows = self.db.get_all_entries_with_passwords()
+        if not raw_rows:
+            print("Baza jest pusta — brak haseł do audytu.")
+            return
+
+        payload: list[tuple[int, str, str, str]] = []
+        try:
+            for entry_id, service, login, encrypted_pwd in raw_rows:
+                plain_pwd = self.crypto.decrypt_data(encrypted_pwd)
+                payload.append((entry_id, service, login, plain_pwd))
+
+            report = onyx_core.audit_vault(payload)
+        finally:
+            payload.clear()
+
+        priority = {"SŁABE": 0, "ŚREDNIE": 1, "SILNE": 2, "BARDZO SILNE": 3}
+        report.sort(key=lambda r: (priority.get(r.status, 99), r.effective_bits))
+
+        print(f"\n{'ID':<4} {'SERWIS':<18} {'SIŁA':<14} {'ENTROPIA':<10} UWAGI")
+        print("-" * 80)
+        for item in report:
+            notes = "; ".join(item.reasons) if item.reasons else "Brak zastrzeżeń"
+            print(
+                f"{item.id:<4} {item.service:<18} {item.status:<14} "
+                f"{item.effective_bits:>5.1f} bit  {notes}"
+            )
+
+        input("\n{TerminalUI.GRAY}Naciśnij ENTER aby kontynuować...{TerminalUI.RESET}")
+
     def _settings_loop(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
 
@@ -903,7 +934,7 @@ class OnyxApp:
                 case "1":
                     self._change_password()
                 case "2":
-                    pass
+                    self.run_password_audit()
                 case "3":
                     self._generate_password()
                 case "4":
