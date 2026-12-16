@@ -12,7 +12,7 @@
 - [x] Zapętlić metode usuwania przedmiotów
 - [ ] Dodanie opcji (on/off), która daje możliwość wymuszenia wpisania hasła głównego przy krytycznych operacjach
 - [ ] Dodanie trybu dla firm/managera urządzeń
-- [ ] Dodanie możliwości expportu audytu hasel do excela wraz z mozliwoscia skopiowania hasla danego wpisu w tym samym miejscu
+- [ ] Dodanie możliwości exportu audytu hasel do excela wraz z mozliwoscia skopiowania hasla danego wpisu w tym samym miejscu
 - [ ] Doddanie import database
 
 
@@ -20,7 +20,7 @@
 - [x] Zaimplementować generator haseł w `pass_generator.rs` (CSPRNG, walidacja długości, tryb `easy_to_use`, tasowanie Fisher-Yates)
 - [x] Zaimplementować audytor siły haseł w `pass_auditor.rs`
 - [x] Wystawić funkcje generatora i audytora przez `PyO3` w `lib.rs` i podpiąć je w `app.py`
-- [ ] Dopisać testy jednostkowe w Ruście (`cargo test`)
+
 
 ## Bezpieczeństwo & UX
 - [ ] Dokończyć walidację integracji kopiowania hasła z automatycznym czyszczeniem schowka (`ClipboardManager`)
