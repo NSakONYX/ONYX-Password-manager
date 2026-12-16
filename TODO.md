@@ -6,14 +6,11 @@
 - [x] Dodać wykonanie metody "dead man switch" z ustawień
 - [x] Dodać możliwość usunięcia wszystkich wpisów na raz z vault
 - [x] Zmiana wizualna ustawień (kolor w zależności od ustawienia itd)
-- [ ] Ujednolicić nazwy metod w `TerminalUI` na `prompt_*` / `show_*` (zamiana `get_input` / `get_password`)
 - [x] Wdrożyć wyszukiwanie 
-- [ ] Poprawić logikę i nazewnictwo metody sprawdzającej pusty skarbiec w `database.py` (`is_vault_empty`)
 - [x] Zapętlić metode usuwania przedmiotów
-- [ ] Dodanie opcji (on/off), która daje możliwość wymuszenia wpisania hasła głównego przy krytycznych operacjach
-- [ ] Dodanie trybu dla firm/managera urządzeń
+- [x] Dodanie trybu dla firm/managera urządzeń (zmiana planów - będzie to osobna aplikacja)
 - [ ] Dodanie możliwości exportu audytu hasel do excela wraz z mozliwoscia skopiowania hasla danego wpisu w tym samym miejscu
-- [ ] Doddanie import database
+- [x] Doddanie import database
 
 
 ## Rdzeń w Ruście (`onyx_core`)

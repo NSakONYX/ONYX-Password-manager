@@ -118,7 +118,8 @@ class Database:
             cursor.execute(
                 "SELECT service, login, encrypted_password FROM vault ORDER BY id"
             )
-            return cursor.fetchall()
+        conn.close()
+        return cursor.fetchall()
 
     def get_all_services(self) -> list[tuple[int, str, str]]:
         """Zwraca wszystkie zapisane serwisy w tabeli vault wraz z ich id oraz loginem."""
@@ -213,14 +214,16 @@ class Database:
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT id, encrypted_password FROM vault")
-            return cursor.fetchall()
+        conn.close()
+        return cursor.fetchall()
 
     def get_all_entries_with_passwords(self) -> list[tuple[int, str, str, bytes]]:
         """Pobiera ID i zaszyfrowane hasła wszystkich wpisów do ponownego szyfrowania."""
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT id, service, login, encrypted_password FROM vault")
-            return cursor.fetchall()
+        conn.close()
+        return cursor.fetchall()
 
     def update_master_and_vault(
         self,
@@ -244,6 +247,7 @@ class Database:
                     "UPDATE vault SET encrypted_password = ? WHERE id = ?",
                     reencrypted_entries,
                 )
+            conn.close()
             return True
         except sqlite3.Error:
             return False

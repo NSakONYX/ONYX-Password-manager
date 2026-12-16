@@ -1,7 +1,7 @@
 import time
 from getpass import getpass
 
-from src.admin_functions import seed_test_entries
+# from src.admin_functions import seed_test_entries
 from src.authenticate import handle_auth
 from src.clipboard import ClipboardManager
 from src.crypto import CryptoEngine
@@ -27,7 +27,7 @@ class OnyxApp:
             TerminalUI.clear_screen()
             return
 
-        seed_test_entries(self.db, self.crypto)
+        # seed_test_entries(self.db, self.crypto)
 
         TerminalUI.clear_screen()
         self._main_loop()
@@ -84,7 +84,7 @@ class OnyxApp:
                 print(
                     f"{TerminalUI.PURPLE}{'━' * 10} Najlepsze dopasowania dla: {fraze} {'━' * 10}{TerminalUI.RESET}"
                 )
-                found = self.search.search_by_login(entries, fraze, 50, 65.0)
+                found = self.search.search_by_login(entries, fraze, 50, 50.0)
                 TerminalUI.show_entries(found)
                 input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść...{TerminalUI.RESET}")
                 break

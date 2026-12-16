@@ -4,28 +4,42 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+
 import onyx_core
 from src.authenticate import handle_auth
+from src.clipboard import ClipboardManager
 from src.crypto import CryptoEngine
 from src.database import Database
 from src.ui import TerminalUI
 
 
 class Settings:
-    def __init__(self, db: Database, crypto: CryptoEngine):
+    def __init__(
+        self,
+        db: Database,
+        crypto: CryptoEngine,
+        clipboard: ClipboardManager | None = None,
+    ):
         self.db = db
         self.crypto = crypto
+        self.clipboard = clipboard or ClipboardManager()
 
     def run_password_audit(self) -> None:
         TerminalUI.clear_screen()
         raw_rows = self.db.get_all_entries_with_passwords()
         if not raw_rows:
             print("Baza jest pusta — brak haseł do audytu.")
+            TerminalUI.pause()
             return
 
+        meta_by_id: dict[int, tuple[str, str]] = {}
         payload: list[tuple[int, str, str, str]] = []
         try:
             for entry_id, service, login, encrypted_pwd in raw_rows:
+                meta_by_id[entry_id] = (service, login)
                 plain_pwd = self.crypto.decrypt_data(encrypted_pwd)
                 payload.append((entry_id, service, login, plain_pwd))
 
@@ -36,18 +50,149 @@ class Settings:
         priority = {"SŁABE": 0, "ŚREDNIE": 1, "SILNE": 2, "BARDZO SILNE": 3}
         report.sort(key=lambda r: (priority.get(r.status, 99), r.effective_bits))
 
-        print(
-            f"\n{TerminalUI.PURPLE}{'ID':<4} {'SERWIS':<18} {'SIŁA':<14} {'ENTROPIA':<10} UWAGI{TerminalUI.RESET}"
-        )
-        print("━" * 150)
-        for item in report:
-            notes = "; ".join(item.reasons) if item.reasons else "Brak zastrzeżeń"
+        while True:
+            TerminalUI.clear_screen()
             print(
-                f"{TerminalUI.PURPLE}{item.id:<4}{TerminalUI.RESET} {item.service:<18} {item.status:<14} "
-                f"{item.effective_bits:>5.1f} bit  {notes}"
+                f"\n{TerminalUI.PURPLE}{'NR':<4} {'ID':<4} {'SERWIS':<18} {'LOGIN':<20} {'SIŁA':<14} {'ENTROPIA':<10} UWAGI{TerminalUI.RESET}"
+            )
+            print("━" * 150)
+            for idx, item in enumerate(report, start=1):
+                _, login = meta_by_id.get(item.id, (item.service, ""))
+                notes = "; ".join(item.reasons) if item.reasons else "Brak zastrzeżeń"
+                print(
+                    f"{TerminalUI.PURPLE}{idx:<4}{TerminalUI.RESET} {item.id:<4} {item.service:<18} "
+                    f"{login:<20} {item.status:<14} {item.effective_bits:>5.1f} bit  {notes}"
+                )
+
+            print(
+                f"\n{TerminalUI.PURPLE}[1-{len(report)}]{TerminalUI.RESET} Kopiuj hasło  |  "
+                f"{TerminalUI.PURPLE}[E]{TerminalUI.RESET} Eksport do Excela (.xlsx)  |  "
+                f"{TerminalUI.GRAY}[ENTER] Powrót{TerminalUI.RESET}"
+            )
+            choice = input(f"{TerminalUI.GRAY}> {TerminalUI.RESET}").strip()
+
+            if not choice:
+                break
+
+            if choice.lower() == "e":
+                self._export_audit_excel(report, meta_by_id)
+                continue
+
+            if choice.isdigit():
+                idx = int(choice) - 1
+                if 0 <= idx < len(report):
+                    selected = report[idx]
+                    encrypted_pwd = self.db.get_password(selected.id)
+                    if encrypted_pwd:
+                        plain_pwd = self.crypto.decrypt_data(encrypted_pwd)
+                        timeout = self.db.get_auto_clear_timer()
+                        ClipboardManager.copy(plain_pwd)
+
+                        _, login = meta_by_id.get(selected.id, (selected.service, ""))
+                        if timeout > 0:
+                            ClipboardManager.schedule_clear(plain_pwd, timeout)
+                            TerminalUI.show_success(
+                                f"Skopiowano hasło dla: {selected.service} ({login}) — wyczyści się za {timeout} s."
+                            )
+                            TerminalUI.pause()
+                        else:
+                            TerminalUI.show_success(
+                                f"Skopiowano hasło dla: {selected.service} ({login})"
+                            )
+                            input(
+                                f"{TerminalUI.GRAY}Naciśnij ENTER, aby wyczyścić schowek i wrócić...{TerminalUI.RESET}"
+                            )
+                            ClipboardManager.clear_if_matches(plain_pwd)
+                    else:
+                        TerminalUI.show_error("Nie znaleziono wpisu w bazie.")
+                        TerminalUI.pause()
+                else:
+                    TerminalUI.show_error("Nieprawidłowy numer wpisu.")
+                    TerminalUI.pause()
+
+    def _export_audit_excel(
+        self, report: list, meta_by_id: dict[int, tuple[str, str]]
+    ) -> None:
+        """Zapisuje raport z audytu (bez haseł jawnych) do sformatowanego pliku .xlsx."""
+        export_dir = Path("exports")
+        export_dir.mkdir(parents=True, exist_ok=True)
+        file_path = (
+            export_dir
+            / f"onyx_audit_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.xlsx"
+        )
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Audyt Haseł"
+
+        headers = ["Nr", "ID", "Serwis", "Login", "Siła", "Entropia [bit]", "Uwagi"]
+        ws.append(headers)
+
+        header_fill = PatternFill(
+            start_color="2D1B4E", end_color="2D1B4E", fill_type="solid"
+        )
+        header_font = Font(bold=True, color="FFFFFF")
+        for col_idx in range(1, len(headers) + 1):
+            cell = ws.cell(row=1, column=col_idx)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+
+        status_fills = {
+            "SŁABE": PatternFill(
+                start_color="FFC7CE", end_color="FFC7CE", fill_type="solid"
+            ),
+            "ŚREDNIE": PatternFill(
+                start_color="FFEB9C", end_color="FFEB9C", fill_type="solid"
+            ),
+            "SILNE": PatternFill(
+                start_color="C6EFCE", end_color="C6EFCE", fill_type="solid"
+            ),
+            "BARDZO SILNE": PatternFill(
+                start_color="92D050", end_color="92D050", fill_type="solid"
+            ),
+        }
+
+        for idx, item in enumerate(report, start=1):
+            _, login = meta_by_id.get(item.id, (item.service, ""))
+            notes = "; ".join(item.reasons) if item.reasons else "Brak zastrzeżeń"
+            row_idx = idx + 1
+
+            ws.cell(row=row_idx, column=1, value=idx)
+            ws.cell(row=row_idx, column=2, value=item.id)
+
+            c_service = ws.cell(row=row_idx, column=3, value=str(item.service))
+            c_service.data_type = "s"
+
+            c_login = ws.cell(row=row_idx, column=4, value=str(login))
+            c_login.data_type = "s"
+
+            c_status = ws.cell(row=row_idx, column=5, value=str(item.status))
+            c_status.alignment = Alignment(horizontal="center")
+            if item.status in status_fills:
+                c_status.fill = status_fills[item.status]
+
+            ws.cell(row=row_idx, column=6, value=round(float(item.effective_bits), 1))
+
+            c_notes = ws.cell(row=row_idx, column=7, value=notes)
+            c_notes.data_type = "s"
+
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = f"A1:G{len(report) + 1}"
+
+        for col in ws.columns:
+            max_len = max((len(str(cell.value or "")) for cell in col), default=10)
+            ws.column_dimensions[get_column_letter(col[0].column)].width = min(
+                max_len + 4, 55
             )
 
-        input(f"\n{TerminalUI.GRAY}Naciśnij ENTER aby kontynuować...{TerminalUI.RESET}")
+        try:
+            wb.save(file_path)
+            TerminalUI.show_success(f"Raport zapisano w: {file_path}")
+        except OSError as e:
+            TerminalUI.show_error(f"Błąd zapisu pliku Excel: {e}")
+
+        TerminalUI.pause()
 
     def _clear_vault(self) -> None:
         TerminalUI.clear_screen()
