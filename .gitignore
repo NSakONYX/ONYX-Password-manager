@@ -230,3 +230,5 @@ backups
 
 #rust/maturin/onyx-core
 **/target/
+
+exports

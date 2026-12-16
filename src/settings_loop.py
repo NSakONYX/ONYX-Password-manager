@@ -1,5 +1,6 @@
 import csv
 import json
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +28,13 @@ class Settings:
         self.crypto = crypto
         self.clipboard = clipboard or ClipboardManager()
 
+    @staticmethod
+    def _fit(text: str, width: int) -> str:
+        """Przycina lub dopełnia tekst do dokładnie `width` znaków."""
+        if len(text) <= width:
+            return f"{text:<{width}}"
+        return f"{text[: width - 1]}…"
+
     def run_password_audit(self) -> None:
         TerminalUI.clear_screen()
         raw_rows = self.db.get_all_entries_with_passwords()
@@ -50,23 +58,52 @@ class Settings:
         priority = {"SŁABE": 0, "ŚREDNIE": 1, "SILNE": 2, "BARDZO SILNE": 3}
         report.sort(key=lambda r: (priority.get(r.status, 99), r.effective_bits))
 
+        page = 0
+        page_size = 20
+        total_pages = (len(report) + page_size - 1) // page_size
+
         while True:
             TerminalUI.clear_screen()
-            print(
-                f"\n{TerminalUI.PURPLE}{'NR':<4} {'ID':<4} {'SERWIS':<18} {'LOGIN':<20} {'SIŁA':<14} {'ENTROPIA':<10} UWAGI{TerminalUI.RESET}"
+            term_width = shutil.get_terminal_size((140, 24)).columns
+            max_notes = max(20, term_width - 81)
+
+            header = (
+                f"{'NR':<4} {'ID':<5} {'SERWIS':<16} {'LOGIN':<26} "
+                f"{'SIŁA':<13} {'ENTROPIA':<10} UWAGI"
             )
-            print("━" * 150)
-            for idx, item in enumerate(report, start=1):
+            print(f"\n{TerminalUI.PURPLE}{header}{TerminalUI.RESET}")
+            print("━" * min(term_width, 150))
+
+            start = page * page_size
+            end = start + page_size
+            for idx, item in enumerate(report[start:end], start=start + 1):
                 _, login = meta_by_id.get(item.id, (item.service, ""))
-                notes = "; ".join(item.reasons) if item.reasons else "Brak zastrzeżeń"
+                notes_raw = (
+                    "; ".join(item.reasons) if item.reasons else "Brak zastrzeżeń"
+                )
+                notes = (
+                    self._fit(notes_raw, max_notes)
+                    if len(notes_raw) > max_notes
+                    else notes_raw
+                )
                 print(
-                    f"{TerminalUI.PURPLE}{idx:<4}{TerminalUI.RESET} {item.id:<4} {item.service:<18} "
-                    f"{login:<20} {item.status:<14} {item.effective_bits:>5.1f} bit  {notes}"
+                    f"{TerminalUI.PURPLE}{idx:<4}{TerminalUI.RESET} "
+                    f"{item.id:<5} "
+                    f"{self._fit(item.service, 16)} "
+                    f"{self._fit(login, 26)} "
+                    f"{item.status:<13} "
+                    f"{item.effective_bits:>5.1f} bit  "
+                    f"{notes}"
                 )
 
+            nav = (
+                f"  |  {TerminalUI.PURPLE}[N/P]{TerminalUI.RESET} Strona {page + 1}/{total_pages}"
+                if total_pages > 1
+                else ""
+            )
             print(
                 f"\n{TerminalUI.PURPLE}[1-{len(report)}]{TerminalUI.RESET} Kopiuj hasło  |  "
-                f"{TerminalUI.PURPLE}[E]{TerminalUI.RESET} Eksport do Excela (.xlsx)  |  "
+                f"{TerminalUI.PURPLE}[E]{TerminalUI.RESET} Eksport do Excela (.xlsx){nav}  |  "
                 f"{TerminalUI.GRAY}[ENTER] Powrót{TerminalUI.RESET}"
             )
             choice = input(f"{TerminalUI.GRAY}> {TerminalUI.RESET}").strip()
@@ -74,7 +111,14 @@ class Settings:
             if not choice:
                 break
 
-            if choice.lower() == "e":
+            low = choice.lower()
+            if low == "n" and page + 1 < total_pages:
+                page += 1
+                continue
+            if low == "p" and page > 0:
+                page -= 1
+                continue
+            if low == "e":
                 self._export_audit_excel(report, meta_by_id)
                 continue
 
@@ -109,6 +153,9 @@ class Settings:
                 else:
                     TerminalUI.show_error("Nieprawidłowy numer wpisu.")
                     TerminalUI.pause()
+            else:
+                TerminalUI.show_error("Nieznana opcja.")
+                TerminalUI.pause()
 
     def _export_audit_excel(
         self, report: list, meta_by_id: dict[int, tuple[str, str]]
