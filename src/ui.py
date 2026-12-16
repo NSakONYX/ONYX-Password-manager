@@ -181,7 +181,6 @@ class TerminalUI:
                 " Czas aut. czyszczenia schowka",
             ),
             (cls._color_tag("[8]", dead_man_switch), " Dead man switch"),
-            (cls._color_tag("[9]", False), " Tryb dla firm / menager urządzeń"),
         ]
 
         print(f"{cls.PURPLE}{'━' * 10} Opcje (on/off) {'━' * 13}{cls.RESET}")

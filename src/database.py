@@ -323,3 +323,53 @@ class Database:
             else:
                 cursor.execute("UPDATE settings SET dead_man_switch=0")
         conn.close()
+
+    @staticmethod
+    def read_backup_credentials(
+        backup_path: str | Path,
+    ) -> tuple[bytes, bytes, bytes] | None:
+        """Waliduje plik backupu SQLite i zwraca (auth_salt, auth_hash, enc_salt) z master_secrets."""
+        path = Path(backup_path)
+        if not path.is_file():
+            return None
+
+        try:
+            with open(path, "rb") as f:
+                if f.read(16) != b"SQLite format 3\x00":
+                    return None
+        except OSError:
+            return None
+
+        try:
+            uri = f"{path.resolve().as_uri()}?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True)) as src_conn:
+                cursor = src_conn.cursor()
+
+                cursor.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+                tables = {row[0] for row in cursor.fetchall()}
+                if not {"vault", "master_secrets", "settings"}.issubset(tables):
+                    return None
+
+                cursor.execute(
+                    "SELECT auth_salt, auth_hash, enc_salt FROM master_secrets WHERE id = 1"
+                )
+                row = cursor.fetchone()
+                return (row[0], row[1], row[2]) if row else None
+        except sqlite3.Error:
+            return None
+
+    def restore_from_backup(self, backup_path: str | Path) -> bool:
+        """Nadpisuje aktywną bazę danych zawartością pliku backupu."""
+        try:
+            source = Path(backup_path)
+            uri = f"{source.resolve().as_uri()}?mode=ro"
+            with (
+                closing(sqlite3.connect(uri, uri=True)) as src_conn,
+                closing(sqlite3.connect(self.db_path)) as dst_conn,
+            ):
+                src_conn.backup(dst_conn)
+            return True
+        except (sqlite3.Error, OSError):
+            return False

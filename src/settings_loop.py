@@ -377,6 +377,65 @@ class Settings:
 
         TerminalUI.pause()
 
+    def _restore_vault(self) -> None:
+        """Przywraca całą bazę danych (wpisy, ustawienia, master password) z pliku .db."""
+        TerminalUI.clear_screen()
+        TerminalUI.show_info("Przywracanie skarbca z kopii zapasowej (.db)")
+
+        raw_path = (
+            input(
+                f"{TerminalUI.PURPLE}Ścieżka do pliku .db (Enter = anuluj): {TerminalUI.RESET}"
+            )
+            .strip()
+            .strip("\"'")
+        )
+        if not raw_path:
+            return
+
+        backup_path = Path(raw_path).expanduser()
+        creds = self.db.read_backup_credentials(backup_path)
+        if not creds:
+            TerminalUI.show_error(
+                "Nieprawidłowy lub uszkodzony plik kopii zapasowej ONYX."
+            )
+            TerminalUI.pause()
+            return
+
+        backup_pass = TerminalUI.get_password(
+            "Podaj Master Password dla tego backupu (Enter = anuluj): "
+        )
+        if not backup_pass:
+            return
+
+        if not CryptoEngine().authenticate(backup_pass, *creds):
+            TerminalUI.show_error("Nieprawidłowe hasło dla wybranego pliku backupu.")
+            TerminalUI.pause()
+            return
+
+        print(
+            f"\n{TerminalUI.RED}UWAGA: Obecna baza danych zostanie całkowicie nadpisana!{TerminalUI.RESET}"
+        )
+        confirm = input("(1) aby przywrócić, ENTER aby cofnąć: ").strip()
+        if confirm != "1":
+            return
+
+        safety_path = (
+            Path("backups")
+            / f"pre_restore_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.db"
+        )
+        self.db.create_backup(safety_path)
+
+        if not self.db.restore_from_backup(backup_path):
+            TerminalUI.show_error("Nie udało się przywrócić bazy danych.")
+            TerminalUI.pause()
+            return
+
+        self.crypto.authenticate(backup_pass, *creds)
+        TerminalUI.show_success(
+            f"Skarbiec przywrócony pomyślnie (kopia bezpieczeństwa w: {safety_path})."
+        )
+        TerminalUI.pause()
+
     def run(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
 
@@ -406,10 +465,6 @@ class Settings:
                     self._set_auto_clear_timer()
                 case "8":
                     self._dead_man_switch()
-                case "9":
-                    TerminalUI.clear_screen()
-                    print("Funkcja w budowie")
-                    TerminalUI.wait(3)
                 case "":
                     TerminalUI.clear_screen()
                     return
