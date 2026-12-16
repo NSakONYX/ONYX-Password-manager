@@ -177,10 +177,10 @@ class TerminalUI:
 
         options = [
             (
-                cls._color_tag("[7]", clipboard_timeout > 0),
+                cls._color_tag("[8]", clipboard_timeout > 0),
                 " Czas aut. czyszczenia schowka",
             ),
-            (cls._color_tag("[8]", dead_man_switch), " Dead man switch"),
+            (cls._color_tag("[9]", dead_man_switch), " Dead man switch"),
         ]
 
         print(f"{cls.PURPLE}{'━' * 10} Opcje (on/off) {'━' * 13}{cls.RESET}")
@@ -202,6 +202,7 @@ class TerminalUI:
             ("[4] ", "Kopia zapasowa skarbca"),
             ("[5] ", "Eksport danych (JSON/CSV)"),
             ("[6] ", "Zerowanie bazy wpisów"),
+            ("[7] ", "Import bazy danych"),
         ]
 
         print(f"{cls.PURPLE}{'━' * 10} Funkcje dodatkowe {'━' * 10}{cls.RESET}")

@@ -1,3 +1,4 @@
+import shutil
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -345,9 +346,7 @@ class Database:
             with closing(sqlite3.connect(uri, uri=True)) as src_conn:
                 cursor = src_conn.cursor()
 
-                cursor.execute(
-                    "SELECT name FROM sqlite_master WHERE type = 'table'"
-                )
+                cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
                 tables = {row[0] for row in cursor.fetchall()}
                 if not {"vault", "master_secrets", "settings"}.issubset(tables):
                     return None
@@ -361,15 +360,14 @@ class Database:
             return None
 
     def restore_from_backup(self, backup_path: str | Path) -> bool:
-        """Nadpisuje aktywną bazę danych zawartością pliku backupu."""
+        """Nadpisuje aktywną bazę danych plikiem kopii zapasowej."""
         try:
-            source = Path(backup_path)
-            uri = f"{source.resolve().as_uri()}?mode=ro"
-            with (
-                closing(sqlite3.connect(uri, uri=True)) as src_conn,
-                closing(sqlite3.connect(self.db_path)) as dst_conn,
-            ):
-                src_conn.backup(dst_conn)
+            source = Path(backup_path).expanduser().resolve()
+            target = Path(self.db_path).resolve()
+            if source == target:
+                return False
+            shutil.copy2(source, target)
             return True
-        except (sqlite3.Error, OSError):
+        except OSError as e:
+            print(f"Błąd kopiowania pliku: {e}")
             return False

@@ -1,5 +1,6 @@
 import csv
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -462,8 +463,12 @@ class Settings:
                 case "6":
                     self._clear_vault()
                 case "7":
-                    self._set_auto_clear_timer()
+                    self._restore_vault()
+                    TerminalUI.clear_screen()
+                    sys.exit(0)
                 case "8":
+                    self._set_auto_clear_timer()
+                case "9":
                     self._dead_man_switch()
                 case "":
                     TerminalUI.clear_screen()
