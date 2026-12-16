@@ -27,13 +27,11 @@ class OnyxApp:
         TerminalUI.show_banner()
 
         if not self._handle_auth():
-            TerminalUI.wait(1)
             TerminalUI.clear_screen()
             return
 
         # seed_test_entries(self.db, self.crypto)
 
-        TerminalUI.wait(1)
         TerminalUI.clear_screen()
         self._main_loop()
 
@@ -144,7 +142,7 @@ class OnyxApp:
                 print(
                     f"{TerminalUI.PURPLE}{'━' * 10} Najlepsze dopasowania dla: {fraze} {'━' * 10}{TerminalUI.RESET}"
                 )
-                found = self.search.search_by_login(entries, fraze, 10, 40.0)
+                found = self.search.search_by_login(entries, fraze, 50, 65.0)
                 TerminalUI.show_entries(found)
                 input(f"{TerminalUI.GRAY}Naciśnij enter aby wyjść...{TerminalUI.RESET}")
                 break
