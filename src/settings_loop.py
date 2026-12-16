@@ -149,9 +149,7 @@ class Settings:
                 break
 
             auth_salt, auth_hash, enc_salt = creds
-            if not CryptoEngine().authenticate(
-                old_pass, auth_salt, auth_hash, enc_salt
-            ):
+            if not self.crypto.authenticate(old_pass, auth_salt, auth_hash, enc_salt):
                 TerminalUI.show_error("Nieprawidłowe obecne hasło.")
                 TerminalUI.pause()
                 continue
@@ -159,6 +157,11 @@ class Settings:
             new_pass = TerminalUI.get_password("Podaj nowe hasło: ")
             if not new_pass:
                 break
+
+            if new_pass == old_pass:
+                TerminalUI.show_error("Nowe hasło musi różnić się od obecnego.")
+                TerminalUI.pause()
+                continue
 
             confirm_pass = TerminalUI.get_password("Powtórz nowe hasło: ")
             if new_pass != confirm_pass:
@@ -208,8 +211,9 @@ class Settings:
         ):
             return False
 
-        self.crypto = new_crypto
-        return True
+        return self.crypto.authenticate(
+            new_password, new_auth_salt, new_auth_hash, new_enc_salt
+        )
 
     def _set_auto_clear_timer(self) -> None:
         """Pozwala skonfigurować czas automatycznego czyszczenia schowka."""
