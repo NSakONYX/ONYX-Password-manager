@@ -9,7 +9,7 @@ from onyx_vault.ui import TerminalUI
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="onyx-vault",
+        prog="onyx-keychain",
         description="ONYX Vault — menedżer haseł w terminalu.",
     )
     subparsers = parser.add_subparsers(dest="command")

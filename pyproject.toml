@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-onyx-vault = "onyx_vault.cli:main"
+onyx-keychain = "onyx_vault.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["onyx_vault*"]

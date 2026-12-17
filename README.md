@@ -6,7 +6,7 @@
 ![Cryptography](https://img.shields.io/badge/Kryptografia-Fernet%20%2F%20PBKDF2-6A0DAD?style=for-the-badge)
 ![Pytest](https://img.shields.io/badge/Testy-Pytest-9370DB?style=for-the-badge&logo=pytest&logoColor=white)
 
-Lekki, w 100% offline'owy menedżer haseł działający w terminalu (komenda CLI: `onyx-vault`), napisany w Pythonie z modułami Rusta i SQLite. Zaprojektowany z naciskiem na czystą architekturę, dobre praktyki kryptograficzne oraz bezpieczne lokalne przechowywanie danych.
+Lekki, w 100% offline'owy menedżer haseł działający w terminalu (komenda CLI: `onyx-keychain`), napisany w Pythonie z modułami Rusta i SQLite. Zaprojektowany z naciskiem na czystą architekturę, dobre praktyki kryptograficzne oraz bezpieczne lokalne przechowywanie danych.
 
 ---
 
@@ -45,7 +45,7 @@ ONYX-Password-manager/
 │   ├── __init__.py         # Inicjalizacja pakietu
 │   ├── app.py              # Główny kontroler aplikacji i logika menu
 │   ├── authenticate.py     # Logowanie i konfiguracja hasła głównego
-│   ├── cli.py              # Punkt wejścia CLI (argparse) dla komendy onyx-vault
+│   ├── cli.py              # Punkt wejścia CLI (argparse) dla komendy onyx-keychain
 │   ├── clipboard.py        # Kopiowanie i bezpieczne czyszczenie schowka
 │   ├── crypto.py           # Wyprowadzanie kluczy (PBKDF2) i szyfrowanie Fernet
 │   ├── database.py         # Warstwa dostępu do bazy SQLite
@@ -58,7 +58,7 @@ ONYX-Password-manager/
 ├── install.ps1             # Automatyczny instalator dla Windows (PowerShell)
 ├── install.sh              # Automatyczny instalator dla Linux / macOS
 ├── main.py                 # Wrapper delegujący do onyx_vault.cli:main
-├── pyproject.toml          # Konfiguracja paczki i skryptu CLI (onyx-vault)
+├── pyproject.toml          # Konfiguracja paczki i skryptu CLI (onyx-keychain)
 └── requirements.txt        # Zależności projektu
 ```
 
@@ -110,7 +110,7 @@ vault/
    ./install.sh
    ```
 
-Skrypt automatycznie utworzy lokalne `venv`, zainstaluje zależności, skompiluje moduł Rust (`onyx_core`), podepnie paczkę w trybie edytowalnym i wystawi globalną komendę `onyx-vault` w `~/.local/bin`.
+Skrypt automatycznie utworzy lokalne `venv`, zainstaluje zależności, skompiluje moduł Rust (`onyx_core`), podepnie paczkę w trybie edytowalnym i wystawi globalną komendę `onyx-keychain` w `~/.local/bin`.
 
 3. **Otwórz nowe okno terminala**, aby załadował się zaktualizowany `PATH` (na Linuksie / macOS upewnij się, że `~/.local/bin` jest w zmiennej `PATH`, np. `export PATH="$HOME/.local/bin:$PATH"` w `~/.bashrc` lub `~/.zshrc`).
 
@@ -139,13 +139,13 @@ Skrypt automatycznie utworzy lokalne `venv`, zainstaluje zależności, skompiluj
    - **Linux / macOS:**
      ```bash
      mkdir -p ~/.local/bin
-     ln -sf "$VIRTUAL_ENV/bin/onyx-vault" ~/.local/bin/onyx-vault
+     ln -sf "$VIRTUAL_ENV/bin/onyx-keychain" ~/.local/bin/onyx-keychain
      ```
-   - **Windows:** utwórz `%USERPROFILE%\.local\bin\onyx-vault.cmd` z treścią:
+   - **Windows:** utwórz `%USERPROFILE%\.local\bin\onyx-keychain.cmd` z treścią:
      ```bat
      @echo off
      chcp 65001 >nul
-     "C:\pelna\sciezka\do\ONYX-Password-manager\venv\Scripts\onyx-vault.exe" %*
+     "C:\pelna\sciezka\do\ONYX-Password-manager\venv\Scripts\onyx-keychain.exe" %*
      ```
      i dodaj `%USERPROFILE%\.local\bin` do zmiennej środowiskowej użytkownika `Path`.
 
@@ -156,10 +156,10 @@ Skrypt automatycznie utworzy lokalne `venv`, zainstaluje zależności, skompiluj
 Po instalacji komenda działa z dowolnego katalogu w terminalu (bez aktywowania `venv`):
 
 ```bash
-onyx-vault              # Uruchamia interaktywny interfejs TUI
-onyx-vault gen [dł.]    # Generuje hasło (domyślnie 16 znaków)
-onyx-vault gen 20 -c    # Generuje 20-znakowe hasło i kopiuje je do schowka
-onyx-vault --help       # Wyświetla pomoc
+onyx-keychain              # Uruchamia interaktywny interfejs TUI
+onyx-keychain gen [dł.]    # Generuje hasło (domyślnie 16 znaków)
+onyx-keychain gen 20 -c    # Generuje 20-znakowe hasło i kopiuje je do schowka
+onyx-keychain --help       # Wyświetla pomoc
 ```
 
 Alternatywnie, z aktywnym `venv` w katalogu projektu można uruchomić ją przez `python main.py`.

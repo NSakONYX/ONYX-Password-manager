@@ -25,12 +25,12 @@ echo "[3/5] Kompilacja onyx_core (Rust)..."
 echo "[4/5] Instalacja onyx-vault w venv..."
 "$VENV_DIR/bin/python" -m pip install -e "$REPO_DIR"
 
-echo "[5/5] Symlink do ~/.local/bin/onyx-vault..."
+echo "[5/5] Symlink do ~/.local/bin/onyx-keychain..."
 mkdir -p "$HOME/.local/bin"
-ln -sf "$VENV_DIR/bin/onyx-vault" "$HOME/.local/bin/onyx-vault"
+ln -sf "$VENV_DIR/bin/onyx-keychain" "$HOME/.local/bin/onyx-keychain"
 
 if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
     echo 'Uwaga: dopisz do ~/.bashrc lub ~/.zshrc: export PATH="$HOME/.local/bin:$PATH"'
 fi
 
-echo "Gotowe! Odpal: onyx-vault"
+echo "Gotowe! Odpal: onyx-keychain"

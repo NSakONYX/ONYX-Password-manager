@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $VenvDir = Join-Path $RepoDir "venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
-$VenvExe = Join-Path $VenvDir "Scripts\onyx-vault.exe"
+$VenvExe = Join-Path $VenvDir "Scripts\onyx-keychain.exe"
 $VenvMaturin = Join-Path $VenvDir "Scripts\maturin.exe"
 
 if (Get-Command py -ErrorAction SilentlyContinue) {
@@ -57,10 +57,10 @@ Write-Host "[4/5] Instalacja onyx-vault w venv..."
 & $VenvPython -m pip install -e $RepoDir
 if ($LASTEXITCODE -ne 0) { throw "Blad pip install -e ." }
 
-Write-Host "[5/5] Konfiguracja globalnej komendy onyx-vault..."
+Write-Host "[5/5] Konfiguracja globalnej komendy onyx-keychain..."
 $BinDir = Join-Path $env:USERPROFILE ".local\bin"
 New-Item -ItemType Directory -Force $BinDir | Out-Null
-$CmdFile = Join-Path $BinDir "onyx-vault.cmd"
+$CmdFile = Join-Path $BinDir "onyx-keychain.cmd"
 $CmdContent = "@echo off`r`nchcp 65001 >nul`r`n`"$VenvExe`" %*`r`n"
 [System.IO.File]::WriteAllText($CmdFile, $CmdContent, (New-Object System.Text.UTF8Encoding($false)))
 
@@ -72,4 +72,4 @@ if ($Parts -notcontains $BinDir) {
     Write-Host "Dodano $BinDir do PATH uzytkownika - otworz nowe okno terminala."
 }
 
-Write-Host "`nGotowe! Odpal w nowym terminalu: onyx-vault"
+Write-Host "`nGotowe! Odpal w nowym terminalu: onyx-keychain"
