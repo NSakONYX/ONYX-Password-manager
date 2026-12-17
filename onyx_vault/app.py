@@ -5,7 +5,6 @@ from pathlib import Path
 from cryptography.fernet import InvalidToken
 from pyperclip import PyperclipException
 
-# from src.admin_functions import seed_test_entries
 from onyx_vault.authenticate import handle_auth
 from onyx_vault.clipboard import ClipboardManager
 from onyx_vault.crypto import CryptoEngine
@@ -33,8 +32,6 @@ class OnyxApp:
         if not handle_auth(self.db, self.crypto):
             TerminalUI.clear_screen()
             return
-
-        # seed_test_entries(self.db, self.crypto)
 
         TerminalUI.clear_screen()
         try:
@@ -147,14 +144,18 @@ class OnyxApp:
     def _user_add_entry(self) -> None:
         TerminalUI.clear_screen()
 
-        service_name = input("Podaj nazwę serwisu/usługi (Enter aby anulować): ").strip()
+        service_name = input(
+            "Podaj nazwę serwisu/usługi (Enter aby anulować): "
+        ).strip()
         if not service_name:
             return
         login = input("Podaj login do serwisu (Enter aby anulować): ").strip()
         if not login:
             return
         if len(login) < self.MIN_LOGIN_LENGTH:
-            TerminalUI.show_error(f"Login musi mieć co najmniej {self.MIN_LOGIN_LENGTH} znaki.")
+            TerminalUI.show_error(
+                f"Login musi mieć co najmniej {self.MIN_LOGIN_LENGTH} znaki."
+            )
             TerminalUI.pause()
             return
 
@@ -188,7 +189,9 @@ class OnyxApp:
 
         try:
             out = self.db.add_entry(
-                service_name, login, password,
+                service_name,
+                login,
+                password,
                 expected_credentials=self.crypto.authenticated_credentials,
             )
         except StaleVaultSessionError:
@@ -223,7 +226,9 @@ class OnyxApp:
 
     @staticmethod
     def _show_stale_session_error() -> None:
-        TerminalUI.show_error("Skarbiec zmienił się w innej sesji. Zaloguj się ponownie.")
+        TerminalUI.show_error(
+            "Skarbiec zmienił się w innej sesji. Zaloguj się ponownie."
+        )
         TerminalUI.pause()
 
     @staticmethod
@@ -237,7 +242,9 @@ class OnyxApp:
         try:
             return self.crypto.decrypt_data(encrypted_password)
         except (InvalidToken, TypeError, UnicodeDecodeError):
-            TerminalUI.show_error("Nie udało się odszyfrować hasła. Sprawdź wpis lub zaloguj się ponownie.")
+            TerminalUI.show_error(
+                "Nie udało się odszyfrować hasła. Sprawdź wpis lub zaloguj się ponownie."
+            )
             TerminalUI.pause()
             return None
 
@@ -454,9 +461,7 @@ class OnyxApp:
                     break
 
             case "3":
-                decrypted_old_password = self._decrypt_password(
-                    encrypted_old_password
-                )
+                decrypted_old_password = self._decrypt_password(encrypted_old_password)
                 if decrypted_old_password is None:
                     return
 
@@ -499,7 +504,8 @@ class OnyxApp:
                     encrypted_password = self.crypto.encrypt_data(new_password)
                     try:
                         self.db.update_password(
-                            entry_id, encrypted_password,
+                            entry_id,
+                            encrypted_password,
                             expected_credentials=self.crypto.authenticated_credentials,
                         )
                     except StaleVaultSessionError:
