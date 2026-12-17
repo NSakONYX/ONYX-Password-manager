@@ -1,0 +1,3 @@
+include onyx_core/Cargo.toml
+include onyx_core/Cargo.lock
+recursive-include onyx_core/src *.rs

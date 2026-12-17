@@ -10,7 +10,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-import onyx_core
+from onyx_vault import onyx_core
 from onyx_vault.clipboard import ClipboardManager
 from onyx_vault.crypto import CryptoEngine
 from onyx_vault.database import Database, StaleVaultSessionError

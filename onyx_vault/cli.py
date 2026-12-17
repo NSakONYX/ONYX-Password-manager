@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-import onyx_core
+from onyx_vault import onyx_core
 from onyx_vault.app import OnyxApp
 from onyx_vault.clipboard import ClipboardManager
 from onyx_vault.ui import TerminalUI

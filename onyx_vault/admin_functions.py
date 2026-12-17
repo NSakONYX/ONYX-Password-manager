@@ -1,6 +1,6 @@
 import random
 
-import onyx_core
+from onyx_vault import onyx_core
 
 
 def seed_test_entries(db, crypto, count: int = 100) -> None:

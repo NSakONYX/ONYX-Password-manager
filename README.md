@@ -37,7 +37,7 @@ Onyx Keychain został zaprojektowany przy założeniu, że atakujący może uzys
 
 ```text
 ONYX-Password-manager/
-├── onyx_core/              # Moduły pisane w języku Rust (kompilowane przez maturin)
+├── onyx_core/              # Kod Rust budowany razem z pakietem Pythona
 │   ├── lib.rs
 │   ├── pass_audit.rs       # Ocena siły i powtarzalności zapisanych haseł
 │   └── pass_generator.rs   # Bezpieczny generator haseł z opcjami użytkownika
@@ -84,76 +84,23 @@ vault/
 
 ## Instalacja i uruchomienie
 
-### Wymagania wstępne
-- **Python 3.11+**
-- **Rust** (`rustc` oraz `cargo` — instalacja przez [rustup.rs](https://rustup.rs/))
-- **Windows dodatkowo:** Visual Studio Build Tools z zaznaczonym pakietem *Desktop development with C++* (wymagane przez kompilator Rusta)
+### Instalacja przez pip
 
-### Szybka instalacja (zalecana)
+Z katalogu projektu na Windows, Linux lub macOS uruchom:
 
-1. Sklonuj repozytorium i wejdź do katalogu projektu:
-   ```bash
-   git clone [https://github.com/NSakONYXk/ONYX-Password-manager.git](https://github.com/NSakONYXk/ONYX-Password-manager.git)
-   cd ONYX-Password-manager
-   ```
+```bash
+python -m pip install .
+```
 
-2. Uruchom skrypt instalacyjny (bez aktywowania `venv`):
+W razie potrzeby użyj `py -3` na Windows lub `python3` na Linux i macOS zamiast `python`. Pip zainstaluje zależności, zbuduje rozszerzenie `onyx_core` i utworzy polecenie `onyx-keychain` w wybranym środowisku Pythona. Jeśli instalujesz w `venv`, uruchamiaj polecenie po jego aktywowaniu.
 
-   **Windows (PowerShell):**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-   ```
+Instalacja ze źródeł wymaga CPython 3.11+ oraz aktualnego stabilnego Rusta z `cargo` i systemowym linkerem. Na Windows z typowym toolchainem MSVC potrzebujesz Visual Studio Build Tools z pakietem *Desktop development with C++*. Na Linux zainstaluj narzędzia kompilacyjne swojej dystrybucji, a na macOS Xcode Command Line Tools.
 
-   **Linux / macOS:**
-   ```bash
-   chmod +x install.sh
-   ./install.sh
-   ```
-
-Skrypt automatycznie utworzy lokalne `venv`, zainstaluje zależności, skompiluje moduł Rust (`onyx_core`), podepnie paczkę w trybie edytowalnym i wystawi globalną komendę `onyx-keychain` w `~/.local/bin`.
-
-3. **Otwórz nowe okno terminala**, aby załadował się zaktualizowany `PATH` (na Linuksie / macOS upewnij się, że `~/.local/bin` jest w zmiennej `PATH`, np. `export PATH="$HOME/.local/bin:$PATH"` w `~/.bashrc` lub `~/.zshrc`).
-
-<details>
-<summary>Instalacja ręczna</summary>
-
-1. Utwórz i aktywuj środowisko wirtualne (`venv`):
-   ```bash
-   python -m venv venv
-   # Linux / macOS:
-   source venv/bin/activate
-   # Windows:
-   venv\Scripts\activate
-   ```
-
-2. Zainstaluj zależności Pythona (w tym `maturin`), skompiluj `onyx_core` i zainstaluj paczkę **wewnątrz aktywnego `venv`**:
-   ```bash
-   python -m pip install -r requirements.txt
-   cd onyx_core
-   maturin develop --release
-   cd ..
-   python -m pip install -e .
-   ```
-
-3. Wystaw komendę globalnie poza `venv`:
-   - **Linux / macOS:**
-     ```bash
-     mkdir -p ~/.local/bin
-     ln -sf "$VIRTUAL_ENV/bin/onyx-keychain" ~/.local/bin/onyx-keychain
-     ```
-   - **Windows:** utwórz `%USERPROFILE%\.local\bin\onyx-keychain.cmd` z treścią:
-     ```bat
-     @echo off
-     chcp 65001 >nul
-     "C:\pelna\sciezka\do\ONYX-Password-manager\venv\Scripts\onyx-keychain.exe" %*
-     ```
-     i dodaj `%USERPROFILE%\.local\bin` do zmiennej środowiskowej użytkownika `Path`.
-
-</details>
+Skrypty `install.ps1` i `install.sh` nadal mogą utworzyć lokalne `venv` i dodać launcher dostępny poza nim. Oba instalują pakiet tą samą komendą pip.
 
 ### Użycie
 
-Po instalacji komenda działa z dowolnego katalogu w terminalu (bez aktywowania `venv`):
+Po instalacji komenda działa z dowolnego katalogu, gdy katalog skryptów wybranego środowiska jest w `PATH`:
 
 ```bash
 onyx-keychain              # Uruchamia interaktywny interfejs TUI
@@ -162,7 +109,7 @@ onyx-keychain gen 20 -c    # Generuje 20-znakowe hasło i kopiuje je do schowka
 onyx-keychain --help       # Wyświetla pomoc
 ```
 
-Alternatywnie, z aktywnym `venv` w katalogu projektu można uruchomić ją przez `python main.py`.
+Do pracy bezpośrednio na plikach projektu użyj instalacji edytowalnej `python -m pip install -e .`. W tym trybie możesz też uruchomić aplikację przez `python main.py`.
 
 ### Testy
 
