@@ -1,8 +1,8 @@
 from getpass import getpass
 
-from src.crypto import CryptoEngine
-from src.database import Database
-from src.ui import TerminalUI
+from onyx_vault.crypto import CryptoEngine
+from onyx_vault.database import Database
+from onyx_vault.ui import TerminalUI
 
 MAX_LOGIN_ATTEMPTS = 3
 

@@ -223,12 +223,17 @@ __marimo__/
 .streamlit/secrets.toml
 
 
-#data
-data/*.db
-backups
+# Local vault data, backups & exports
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backups/
+exports/
+onyx_audit_*.xlsx
+onyx_export_*.json
+onyx_export_*.csv
 
-
-#rust/maturin/onyx-core
+# Rust / maturin / onyx-core
 **/target/
-
-exports

@@ -1,18 +1,19 @@
 import time
 from getpass import getpass
+from pathlib import Path
 
 # from src.admin_functions import seed_test_entries
-from src.authenticate import handle_auth
-from src.clipboard import ClipboardManager
-from src.crypto import CryptoEngine
-from src.database import Database
-from src.search import SearchEngine
-from src.settings_loop import Settings
-from src.ui import TerminalUI
+from onyx_vault.authenticate import handle_auth
+from onyx_vault.clipboard import ClipboardManager
+from onyx_vault.crypto import CryptoEngine
+from onyx_vault.database import Database
+from onyx_vault.search import SearchEngine
+from onyx_vault.settings_loop import Settings
+from onyx_vault.ui import TerminalUI
 
 
 class OnyxApp:
-    def __init__(self, db_path: str) -> None:
+    def __init__(self, db_path: str | Path | None = None):
         """Inicjalizuje połączenie z bazą danych oraz silnik kryptograficzny."""
         self.db = Database(db_path)
         self.crypto = CryptoEngine()

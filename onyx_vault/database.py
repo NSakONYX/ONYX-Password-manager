@@ -1,16 +1,22 @@
+import os
 import shutil
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
+from onyx_vault.paths import ensure_private_dir, get_db_path
+
 
 class Database:
-    def __init__(self, db_path: str = "data/vault.db"):
+    def __init__(self, db_path: str | Path | None = None):
         """Inicjalizacja - tworzenie bazy danych vault i tabel."""
-        self.db_path = db_path
-
-        if self.db_path != ":memory:":
-            Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
+        if db_path == ":memory:":
+            self.db_path = ":memory:"
+        else:
+            target = Path(db_path) if db_path is not None else get_db_path()
+            ensure_private_dir(target.parent)
+            self.db_path = str(target)
 
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
@@ -45,6 +51,10 @@ class Database:
             """
             cursor.execute(settings_tab)
             cursor.execute("INSERT OR IGNORE INTO settings (id) VALUES (1)")
+
+        if self.db_path != ":memory:" and sys.platform != "win32":
+            if Path(self.db_path).exists():
+                os.chmod(self.db_path, 0o600)
 
         conn.close()
 

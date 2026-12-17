@@ -10,11 +10,12 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 import onyx_core
-from src.authenticate import handle_auth
-from src.clipboard import ClipboardManager
-from src.crypto import CryptoEngine
-from src.database import Database
-from src.ui import TerminalUI
+from onyx_vault.authenticate import handle_auth
+from onyx_vault.clipboard import ClipboardManager
+from onyx_vault.crypto import CryptoEngine
+from onyx_vault.database import Database
+from onyx_vault.paths import ensure_private_dir, get_backups_dir, get_exports_dir
+from onyx_vault.ui import TerminalUI
 
 
 class Settings:
@@ -161,8 +162,7 @@ class Settings:
         self, report: list, meta_by_id: dict[int, tuple[str, str]]
     ) -> None:
         """Zapisuje raport z audytu (bez haseł jawnych) do sformatowanego pliku .xlsx."""
-        export_dir = Path("exports")
-        export_dir.mkdir(parents=True, exist_ok=True)
+        export_dir = ensure_private_dir(get_exports_dir())
         file_path = (
             export_dir
             / f"onyx_audit_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.xlsx"
@@ -452,9 +452,10 @@ class Settings:
         TerminalUI.clear_screen()
         TerminalUI.show_info("Kopia zapasowa skarbca")
 
+        default_dir = get_backups_dir()
         folder_input = (
             input(
-                f"{TerminalUI.PURPLE}Folder docelowy (Enter = 'backups/', 'q' = anuluj): {TerminalUI.RESET}"
+                f"{TerminalUI.PURPLE}Folder docelowy (Enter = '{default_dir}', 'q' = anuluj): {TerminalUI.RESET}"
             )
             .strip()
             .strip("\"'")
@@ -463,9 +464,18 @@ class Settings:
         if folder_input.lower() == "q":
             return
 
-        backup_dir = (
-            Path(folder_input).expanduser() if folder_input else Path("backups")
-        )
+        if folder_input:
+            backup_dir = Path(folder_input).expanduser()
+        else:
+            try:
+                backup_dir = ensure_private_dir(default_dir)
+            except OSError:
+                TerminalUI.show_error(
+                    "Nie udało się utworzyć folderu na kopie zapasowe."
+                )
+                TerminalUI.pause()
+                return
+
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         backup_path = backup_dir / f"onyx_backup_{timestamp}.db"
 
@@ -525,9 +535,10 @@ class Settings:
             TerminalUI.pause()
             return
 
+        default_dir = get_exports_dir()
         folder_input = (
             input(
-                f"{TerminalUI.PURPLE}Folder docelowy (Enter = 'exports/', 'q' = anuluj): {TerminalUI.RESET}"
+                f"{TerminalUI.PURPLE}Folder docelowy (Enter = '{default_dir}', 'q' = anuluj): {TerminalUI.RESET}"
             )
             .strip()
             .strip("\"'")
@@ -535,9 +546,8 @@ class Settings:
         if folder_input.lower() == "q":
             return
 
-        export_dir = (
-            Path(folder_input).expanduser() if folder_input else Path("exports")
-        )
+        use_default = not folder_input
+        export_dir = default_dir if use_default else Path(folder_input).expanduser()
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         ext = "json" if fmt_choice == "1" else "csv"
         export_path = export_dir / f"onyx_export_{timestamp}.{ext}"
@@ -552,7 +562,11 @@ class Settings:
         ]
 
         try:
-            export_dir.mkdir(parents=True, exist_ok=True)
+            if use_default:
+                ensure_private_dir(export_dir)
+            else:
+                export_dir.mkdir(parents=True, exist_ok=True)
+
             if ext == "json":
                 with open(export_path, "w", encoding="utf-8") as file:
                     json.dump(decrypted_entries, file, indent=4, ensure_ascii=False)
@@ -575,9 +589,10 @@ class Settings:
         TerminalUI.clear_screen()
         TerminalUI.show_info("Przywracanie skarbca z kopii zapasowej (.db)")
 
+        default_dir = get_backups_dir()
         raw_path = (
             input(
-                f"{TerminalUI.PURPLE}Ścieżka do pliku .db (Enter = anuluj): {TerminalUI.RESET}"
+                f"{TerminalUI.PURPLE}Ścieżka do pliku .db (Enter = anuluj, domyślne: '{default_dir}'): {TerminalUI.RESET}"
             )
             .strip()
             .strip("\"'")
@@ -613,7 +628,7 @@ class Settings:
             return
 
         safety_path = (
-            Path("backups")
+            ensure_private_dir(default_dir)
             / f"pre_restore_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.db"
         )
         self.db.create_backup(safety_path)

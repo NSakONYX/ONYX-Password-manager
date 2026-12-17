@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "onyx-vault"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "colorama",
+    "cryptography",
+    "openpyxl",
+    "pyperclip",
+]
+
+[project.scripts]
+onyx-vault = "onyx_vault.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["onyx_vault*"]

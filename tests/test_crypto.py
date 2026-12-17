@@ -1,7 +1,7 @@
 import pytest
 from cryptography.fernet import InvalidToken
 
-from src.crypto import CryptoEngine
+from onyx_vault.crypto import CryptoEngine
 
 
 @pytest.fixture

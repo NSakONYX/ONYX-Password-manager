@@ -9,7 +9,7 @@
 - [x] Wdrożyć wyszukiwanie 
 - [x] Zapętlić metode usuwania przedmiotów
 - [x] Dodanie trybu dla firm/managera urządzeń (zmiana planów - będzie to osobna aplikacja)
-- [ ] Dodanie możliwości exportu audytu hasel do excela wraz z mozliwoscia skopiowania hasla danego wpisu w tym samym miejscu
+- [x] Dodanie możliwości exportu audytu hasel do excela wraz z mozliwoscia skopiowania hasla danego wpisu w tym samym miejscu
 - [x] Doddanie import database
 
 

@@ -1,13 +1,4 @@
-import os
-
-from src.app import OnyxApp
-
-
-def main() -> None:
-    os.makedirs("data", exist_ok=True)
-    app = OnyxApp("data/vault.db")
-    app.run()
-
+from onyx_vault.cli import main
 
 if __name__ == "__main__":
     main()

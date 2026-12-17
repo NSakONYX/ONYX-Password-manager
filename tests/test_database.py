@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from src.database import Database
+from onyx_vault.database import Database
 
 
 @pytest.fixture
