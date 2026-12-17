@@ -11,6 +11,7 @@ class CryptoEngine:
 
     def __init__(self) -> None:
         self.lock: Fernet | None = None
+        self.authenticated_credentials: tuple[bytes, bytes, bytes] | None = None
 
     def _derive_key(self, password: str, salt: bytes) -> bytes:
         """Wyprowadza 32-bajtowy klucz z hasła i soli za pomocą PBKDF2-HMAC-SHA256."""
@@ -54,11 +55,13 @@ class CryptoEngine:
         raw_enc_key = self._derive_key(master_password, enc_salt)
         fernet_key = base64.urlsafe_b64encode(raw_enc_key)
         self.lock = Fernet(fernet_key)
+        self.authenticated_credentials = (auth_salt, stored_auth_hash, enc_salt)
         return True
 
     def lock_vault(self) -> None:
         """Czyści klucz z pamięci RAM."""
         self.lock = None
+        self.authenticated_credentials = None
 
     def encrypt_data(self, text: str) -> bytes:
         """Szyfruje dane podane na wejsciu"""

@@ -5,15 +5,15 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from cryptography.fernet import InvalidToken
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 import onyx_core
-from onyx_vault.authenticate import handle_auth
 from onyx_vault.clipboard import ClipboardManager
 from onyx_vault.crypto import CryptoEngine
-from onyx_vault.database import Database
+from onyx_vault.database import Database, StaleVaultSessionError
 from onyx_vault.paths import ensure_private_dir, get_backups_dir, get_exports_dir
 from onyx_vault.ui import TerminalUI
 
@@ -53,6 +53,10 @@ class Settings:
                 payload.append((entry_id, service, login, plain_pwd))
 
             report = onyx_core.audit_vault(payload)
+        except (InvalidToken, TypeError, UnicodeDecodeError):
+            TerminalUI.show_error("Nie udało się odszyfrować wszystkich wpisów do audytu.")
+            TerminalUI.pause()
+            return
         finally:
             payload.clear()
 
@@ -123,31 +127,40 @@ class Settings:
                 self._export_audit_excel(report, meta_by_id)
                 continue
 
-            if choice.isdigit():
-                idx = int(choice) - 1
+            if choice.isdecimal():
+                try:
+                    idx = int(choice) - 1
+                except ValueError:
+                    idx = -1
                 if 0 <= idx < len(report):
                     selected = report[idx]
                     encrypted_pwd = self.db.get_password(selected.id)
                     if encrypted_pwd:
-                        plain_pwd = self.crypto.decrypt_data(encrypted_pwd)
+                        try:
+                            plain_pwd = self.crypto.decrypt_data(encrypted_pwd)
+                        except (InvalidToken, TypeError, UnicodeDecodeError):
+                            TerminalUI.show_error("Nie udało się odszyfrować wybranego hasła.")
+                            TerminalUI.pause()
+                            continue
                         timeout = self.db.get_auto_clear_timer()
-                        ClipboardManager.copy(plain_pwd)
+                        ClipboardManager.copy_secret(plain_pwd, timeout)
 
                         _, login = meta_by_id.get(selected.id, (selected.service, ""))
                         if timeout > 0:
-                            ClipboardManager.schedule_clear(plain_pwd, timeout)
                             TerminalUI.show_success(
                                 f"Skopiowano hasło dla: {selected.service} ({login}) — wyczyści się za {timeout} s."
                             )
                             TerminalUI.pause()
                         else:
-                            TerminalUI.show_success(
-                                f"Skopiowano hasło dla: {selected.service} ({login})"
-                            )
-                            input(
-                                f"{TerminalUI.GRAY}Naciśnij ENTER, aby wyczyścić schowek i wrócić...{TerminalUI.RESET}"
-                            )
-                            ClipboardManager.clear_if_matches(plain_pwd)
+                            try:
+                                TerminalUI.show_success(
+                                    f"Skopiowano hasło dla: {selected.service} ({login})"
+                                )
+                                input(
+                                    f"{TerminalUI.GRAY}Naciśnij ENTER, aby wyczyścić schowek i wrócić...{TerminalUI.RESET}"
+                                )
+                            finally:
+                                ClipboardManager.clear_secret()
                     else:
                         TerminalUI.show_error("Nie znaleziono wpisu w bazie.")
                         TerminalUI.pause()
@@ -162,12 +175,6 @@ class Settings:
         self, report: list, meta_by_id: dict[int, tuple[str, str]]
     ) -> None:
         """Zapisuje raport z audytu (bez haseł jawnych) do sformatowanego pliku .xlsx."""
-        export_dir = ensure_private_dir(get_exports_dir())
-        file_path = (
-            export_dir
-            / f"onyx_audit_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.xlsx"
-        )
-
         wb = Workbook()
         ws = wb.active
         ws.title = "Audyt Haseł"
@@ -234,6 +241,10 @@ class Settings:
             )
 
         try:
+            export_dir = ensure_private_dir(get_exports_dir())
+            file_path = export_dir / (
+                f"onyx_audit_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.xlsx"
+            )
             wb.save(file_path)
             TerminalUI.show_success(f"Raport zapisano w: {file_path}")
         except OSError as e:
@@ -244,17 +255,29 @@ class Settings:
     def _clear_vault(self) -> None:
         TerminalUI.clear_screen()
 
-        if handle_auth(self.db, self.crypto):
-            print(
-                f"Operacja usuwa {TerminalUI.RED}wszystkie{TerminalUI.RESET} zapisane wpisy z bazy.{TerminalUI.RED} Upewnij się, że zrobiłeś backup bazy!{TerminalUI.RESET}"
-            )
-            choice = input("(1) aby usunąć, ENTER aby cofnąć: ")
+        password = TerminalUI.get_password("Potwierdź hasłem głównym (Enter aby anulować): ")
+        if not password:
+            return
+        credentials = self.db.get_master_credentials()
+        if credentials is None or not CryptoEngine().authenticate(password, *credentials):
+            TerminalUI.show_error("Nie udało się potwierdzić hasła głównego.")
+            TerminalUI.pause()
+            return
 
-            if choice == "1":
-                self.db.delete_vault()
-                TerminalUI.clear_screen()
-                TerminalUI.show_info("Wszystkie wpisy usunięte pomyślnie")
-                TerminalUI.wait(1)
+        print(
+            f"Operacja usuwa {TerminalUI.RED}wszystkie{TerminalUI.RESET} zapisane wpisy z bazy."
+        )
+        if input("(1) aby usunąć, ENTER aby cofnąć: ").strip() != "1":
+            return
+        try:
+            self.db.delete_vault(expected_credentials=credentials)
+        except StaleVaultSessionError:
+            TerminalUI.show_error("Skarbiec zmienił się w innej sesji. Ponów operację.")
+            TerminalUI.pause()
+            return
+        TerminalUI.clear_screen()
+        TerminalUI.show_info("Wszystkie wpisy usunięte pomyślnie")
+        TerminalUI.wait(1)
 
     def _generate_password(self) -> None:
         """Uruchamia generator haseł z modułu Rust (onyx_core)"""
@@ -265,6 +288,8 @@ class Settings:
                 f"{TerminalUI.GRAY}Długość hasła [ENTER = 16]: {TerminalUI.RESET}"
             ).strip()
             length = int(length_input) if length_input else 16
+            if not 4 <= length <= 256:
+                raise ValueError("Długość hasła musi wynosić od 4 do 256 znaków.")
 
             easy_input = (
                 input(
@@ -375,11 +400,17 @@ class Settings:
         if not new_password:
             return False
 
+        credentials = self.crypto.authenticated_credentials
+        if credentials is None:
+            return False
         encrypted_entries = self.db.get_all_encrypted_entries()
-        decrypted_entries: list[tuple[int, str]] = [
-            (entry_id, self.crypto.decrypt_data(enc_pass))
-            for entry_id, enc_pass in encrypted_entries
-        ]
+        try:
+            decrypted_entries = [
+                (entry_id, self.crypto.decrypt_data(enc_pass))
+                for entry_id, enc_pass in encrypted_entries
+            ]
+        except InvalidToken:
+            return False
 
         new_auth_salt, new_auth_hash, new_enc_salt = (
             self.crypto.create_master_credentials(new_password)
@@ -401,6 +432,8 @@ class Settings:
             new_auth_hash,
             new_enc_salt,
             reencrypted_entries,
+            expected_entries=encrypted_entries,
+            expected_credentials=credentials,
         ):
             return False
 
@@ -423,12 +456,15 @@ class Settings:
         if not raw_value:
             return
 
-        if not raw_value.isdigit():
+        try:
+            seconds = int(raw_value) if raw_value.isdecimal() else -1
+        except ValueError:
+            seconds = -1
+        if seconds < 0:
             TerminalUI.show_error("Podaj poprawną liczbę całkowitą (0 lub więcej).")
             TerminalUI.pause()
             return
 
-        seconds = int(raw_value)
         if seconds > 300:
             TerminalUI.show_error("Maksymalny czas to 300 sekund (5 minut).")
             TerminalUI.pause()
@@ -552,14 +588,19 @@ class Settings:
         ext = "json" if fmt_choice == "1" else "csv"
         export_path = export_dir / f"onyx_export_{timestamp}.{ext}"
 
-        decrypted_entries = [
-            {
-                "service": service,
-                "login": login,
-                "password": self.crypto.decrypt_data(enc_pass),
-            }
-            for service, login, enc_pass in entries
-        ]
+        try:
+            decrypted_entries = [
+                {
+                    "service": service,
+                    "login": login,
+                    "password": self.crypto.decrypt_data(enc_pass),
+                }
+                for service, login, enc_pass in entries
+            ]
+        except (InvalidToken, TypeError, UnicodeDecodeError):
+            TerminalUI.show_error("Nie udało się odszyfrować wszystkich wpisów do eksportu.")
+            TerminalUI.pause()
+            return
 
         try:
             if use_default:
@@ -584,7 +625,7 @@ class Settings:
 
         TerminalUI.pause()
 
-    def _restore_vault(self) -> None:
+    def _restore_vault(self) -> bool:
         """Przywraca całą bazę danych (wpisy, ustawienia, master password) z pliku .db."""
         TerminalUI.clear_screen()
         TerminalUI.show_info("Przywracanie skarbca z kopii zapasowej (.db)")
@@ -592,57 +633,77 @@ class Settings:
         default_dir = get_backups_dir()
         raw_path = (
             input(
-                f"{TerminalUI.PURPLE}Ścieżka do pliku .db (Enter = anuluj, domyślne: '{default_dir}'): {TerminalUI.RESET}"
+            f"{TerminalUI.PURPLE}Ścieżka bezwzględna lub nazwa pliku z katalogu '{default_dir}' "
+            f"(Enter = anuluj): {TerminalUI.RESET}"
             )
             .strip()
             .strip("\"'")
         )
         if not raw_path:
-            return
+            return False
 
-        backup_path = Path(raw_path).expanduser()
-        creds = self.db.read_backup_credentials(backup_path)
+        try:
+            backup_path = (default_dir / Path(raw_path).expanduser()).resolve(strict=True)
+            active_path = (
+                self.db.db_path
+                if self.db.db_path == ":memory:"
+                else str(Path(self.db.db_path).resolve())
+            )
+            creds = self.db.read_backup_credentials(backup_path)
+        except (OSError, RuntimeError, ValueError):
+            TerminalUI.show_error("Nie można otworzyć pliku kopii zapasowej.")
+            TerminalUI.pause()
+            return False
         if not creds:
             TerminalUI.show_error(
                 "Nieprawidłowy lub uszkodzony plik kopii zapasowej ONYX."
             )
             TerminalUI.pause()
-            return
+            return False
 
         backup_pass = TerminalUI.get_password(
             "Podaj Master Password dla tego backupu (Enter = anuluj): "
         )
         if not backup_pass:
-            return
+            return False
 
         if not CryptoEngine().authenticate(backup_pass, *creds):
             TerminalUI.show_error("Nieprawidłowe hasło dla wybranego pliku backupu.")
             TerminalUI.pause()
-            return
+            return False
 
         print(
             f"\n{TerminalUI.RED}UWAGA: Obecna baza danych zostanie całkowicie nadpisana!{TerminalUI.RESET}"
         )
+        TerminalUI.show_info(f"Plik do wczytania: {backup_path}\nAktywna baza: {active_path}")
         confirm = input("(1) aby przywrócić, ENTER aby cofnąć: ").strip()
         if confirm != "1":
-            return
+            return False
 
-        safety_path = (
+        stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f")
+        safety_path = default_dir / f"pre_restore_{stamp}.db"
+        try:
             ensure_private_dir(default_dir)
-            / f"pre_restore_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.db"
-        )
-        self.db.create_backup(safety_path)
+            backup_created = self.db.create_backup(safety_path)
+        except OSError:
+            backup_created = False
+        if not backup_created:
+            TerminalUI.show_error("Nie udało się utworzyć kopii bezpieczeństwa obecnej bazy.")
+            TerminalUI.pause()
+            return False
 
-        if not self.db.restore_from_backup(backup_path):
+        if not self.db.restore_from_backup(backup_path, expected_credentials=creds):
             TerminalUI.show_error("Nie udało się przywrócić bazy danych.")
             TerminalUI.pause()
-            return
+            return False
 
-        self.crypto.authenticate(backup_pass, *creds)
+        self.crypto.lock_vault()
         TerminalUI.show_success(
-            f"Skarbiec przywrócony pomyślnie (kopia bezpieczeństwa w: {safety_path})."
+            f"Przywrócono {active_path} z kopii {backup_path}."
         )
+        TerminalUI.show_info(f"Kopia sprzed importu: {safety_path}")
         TerminalUI.pause()
+        return True
 
     def run(self) -> None:
         """Obsługuje podmenu ustawień skarbca."""
@@ -670,9 +731,9 @@ class Settings:
                 case "6":
                     self._clear_vault()
                 case "7":
-                    self._restore_vault()
-                    TerminalUI.clear_screen()
-                    sys.exit(0)
+                    if self._restore_vault():
+                        TerminalUI.clear_screen()
+                        sys.exit(0)
                 case "8":
                     self._set_auto_clear_timer()
                 case "9":

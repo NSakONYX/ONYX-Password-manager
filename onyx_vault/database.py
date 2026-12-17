@@ -1,24 +1,34 @@
 import os
-import shutil
 import sqlite3
 import sys
 from contextlib import closing
 from pathlib import Path
+from uuid import uuid4
 
 from onyx_vault.paths import ensure_private_dir, get_db_path
+
+
+class StaleVaultSessionError(Exception):
+    """Klucz sesji nie odpowiada aktualnym danym skarbca."""
+
+
+_UNCHECKED = object()
 
 
 class Database:
     def __init__(self, db_path: str | Path | None = None):
         """Inicjalizacja - tworzenie bazy danych vault i tabel."""
+        self._memory_uri = None
         if db_path == ":memory:":
             self.db_path = ":memory:"
+            self._memory_uri = f"file:onyx-{uuid4().hex}?mode=memory&cache=shared"
+            self._memory_anchor = self._connect()
         else:
             target = Path(db_path) if db_path is not None else get_db_path()
             ensure_private_dir(target.parent)
             self.db_path = str(target)
 
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             vault_tab = """
@@ -58,17 +68,24 @@ class Database:
 
         conn.close()
 
-    def delete_vault(self) -> None:
-        """Metoda czyszcząca zawartość tabeli vault"""
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM vault")
+    def _connect(self) -> sqlite3.Connection:
+        if self._memory_uri is not None:
+            return sqlite3.connect(self._memory_uri, uri=True)
+        return sqlite3.connect(self.db_path)
 
-        conn.close()
+    def delete_vault(
+        self,
+        *,
+        expected_credentials: tuple[bytes, bytes, bytes] | None | object = _UNCHECKED,
+    ) -> None:
+        """Metoda czyszcząca zawartość tabeli vault"""
+        with closing(self._connect()) as conn, conn:
+            self._check_write_session(conn, expected_credentials)
+            conn.execute("DELETE FROM vault")
 
     def delete_master_secrets(self) -> None:
         """Metoda czyszcząca zawartość tabeli master_secrets"""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute("DELETE FROM master_secrets")
 
@@ -78,7 +95,7 @@ class Database:
         self, auth_salt: bytes, auth_hash: bytes, enc_salt: bytes
     ) -> None:
         """Zapisuje (lub nadpisuje) dane uwierzytelniające Master Password."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             command = """
@@ -91,7 +108,7 @@ class Database:
 
     def get_master_credentials(self) -> tuple[bytes, bytes, bytes] | None:
         """Zwraca (auth_salt, auth_hash, enc_salt) albo None, jeśli tabela jest pusta."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             command = (
@@ -106,11 +123,32 @@ class Database:
             return (output[0], output[1], output[2])
         return None
 
-    def add_entry(self, service_name: str, login: str, passw: bytes) -> bool:
+    @staticmethod
+    def _check_write_session(
+        conn: sqlite3.Connection, credentials: tuple[bytes, bytes, bytes] | None | object
+    ) -> None:
+        if credentials is _UNCHECKED:
+            return
+        conn.execute("BEGIN IMMEDIATE")
+        current = conn.execute(
+            "SELECT auth_salt, auth_hash, enc_salt FROM master_secrets WHERE id = 1"
+        ).fetchone()
+        if credentials is None or credentials != current:
+            raise StaleVaultSessionError
+
+    def add_entry(
+        self,
+        service_name: str,
+        login: str,
+        passw: bytes,
+        *,
+        expected_credentials: tuple[bytes, bytes, bytes] | None | object = _UNCHECKED,
+    ) -> bool:
         """Dodaje wpis do tabeli vault. Zwraca False, jeśli para (serwis, login) już istnieje."""
-        conn = sqlite3.connect(self.db_path)
+        conn = self._connect()
         try:
             with conn:
+                self._check_write_session(conn, expected_credentials)
                 conn.execute(
                     "INSERT INTO vault (service, login, encrypted_password) VALUES (?, ?, ?)",
                     (service_name, login, passw),
@@ -123,17 +161,18 @@ class Database:
 
     def get_all_full_entries(self) -> list[tuple[str, str, bytes]]:
         """Pobiera wszystkie wpisy (serwis, login, zaszyfrowane hasło) do eksportu."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute(
                 "SELECT service, login, encrypted_password FROM vault ORDER BY id"
             )
+            entries = cursor.fetchall()
         conn.close()
-        return cursor.fetchall()
+        return entries
 
     def get_all_services(self) -> list[tuple[int, str, str]]:
         """Zwraca wszystkie zapisane serwisy w tabeli vault wraz z ich id oraz loginem."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             command = "SELECT id, service, login FROM vault"
@@ -146,7 +185,7 @@ class Database:
 
     def get_entry_by_id(self, index: int) -> tuple | None:
         """Zwraca cały wiersz z vault o danym id."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             command = "SELECT * FROM vault WHERE id = ?"
@@ -159,7 +198,7 @@ class Database:
 
     def delete_entry(self, index: int) -> None:
         """Usuwa wiersz o danym id z tabeli vault."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             command = "DELETE FROM vault WHERE id = ?"
@@ -169,7 +208,7 @@ class Database:
 
     def update_service_name(self, index: int, service_name: str) -> bool:
         """Nadpisuje nazwę serwisu dla wiersza o danym id. Zwraca False przy duplikacie."""
-        conn = sqlite3.connect(self.db_path)
+        conn = self._connect()
         try:
             with conn:
                 conn.execute(
@@ -182,19 +221,23 @@ class Database:
         finally:
             conn.close()
 
-    def update_password(self, index: int, passw: bytes) -> None:
+    def update_password(
+        self,
+        index: int,
+        passw: bytes,
+        *,
+        expected_credentials: tuple[bytes, bytes, bytes] | None | object = _UNCHECKED,
+    ) -> None:
         """Nadpisuje zaszyfrowane hasło w tabeli vault dla wiersza o danym id."""
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.cursor()
-
-            command = "UPDATE vault SET encrypted_password = ? WHERE id = ?"
-            cursor.execute(command, (passw, index))
-
-        conn.close()
+        with closing(self._connect()) as conn, conn:
+            self._check_write_session(conn, expected_credentials)
+            conn.execute(
+                "UPDATE vault SET encrypted_password = ? WHERE id = ?", (passw, index)
+            )
 
     def update_login(self, index: int, new_login: str) -> bool:
         """Nadpisuje login dla wiersza o danym id. Zwraca False przy duplikacie."""
-        conn = sqlite3.connect(self.db_path)
+        conn = self._connect()
         try:
             with conn:
                 conn.execute(
@@ -208,7 +251,7 @@ class Database:
             conn.close()
 
     def get_password(self, index: int) -> bytes:
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             command = "SELECT encrypted_password FROM vault where id=?"
@@ -221,9 +264,9 @@ class Database:
 
     def get_all_encrypted_entries(self) -> list[tuple[int, bytes]]:
         """Pobiera ID i zaszyfrowane hasła wszystkich wpisów do ponownego szyfrowania."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT id, encrypted_password FROM vault")
+            cursor.execute("SELECT id, encrypted_password FROM vault ORDER BY id")
             out = cursor.fetchall()
         conn.close()
 
@@ -231,7 +274,7 @@ class Database:
 
     def get_all_entries_with_passwords(self) -> list[tuple[int, str, str, bytes]]:
         """Pobiera ID i zaszyfrowane hasła wszystkich wpisów do ponownego szyfrowania."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT id, service, login, encrypted_password FROM vault")
             out = cursor.fetchall()
@@ -245,15 +288,29 @@ class Database:
         auth_hash: bytes,
         enc_salt: bytes,
         reencrypted_entries: list[tuple[bytes, int]],
+        *,
+        expected_entries: list[tuple[int, bytes]],
+        expected_credentials: tuple[bytes, bytes, bytes],
     ) -> bool:
         """Atomowo aktualizuje dane mastera i wszystkie przeliczone wpisy."""
         try:
-            with sqlite3.connect(self.db_path) as conn:
+            with closing(self._connect()) as conn, conn:
                 cursor = conn.cursor()
+                cursor.execute("BEGIN IMMEDIATE")
+                credentials = cursor.execute(
+                    "SELECT auth_salt, auth_hash, enc_salt FROM master_secrets WHERE id = 1"
+                ).fetchone()
+                entries = cursor.execute(
+                    "SELECT id, encrypted_password FROM vault ORDER BY id"
+                ).fetchall()
+                if credentials != expected_credentials or entries != expected_entries:
+                    return False
+
                 cursor.execute(
                     """
                     UPDATE master_secrets
                     SET auth_salt = ?, auth_hash = ?, enc_salt = ?
+                    WHERE id = 1
                     """,
                     (auth_salt, auth_hash, enc_salt),
                 )
@@ -261,7 +318,6 @@ class Database:
                     "UPDATE vault SET encrypted_password = ? WHERE id = ?",
                     reencrypted_entries,
                 )
-            conn.close()
             return True
         except sqlite3.Error:
             return False
@@ -272,7 +328,7 @@ class Database:
             target = Path(backup_path)
             target.parent.mkdir(parents=True, exist_ok=True)
             with (
-                closing(sqlite3.connect(self.db_path)) as src_conn,
+                closing(self._connect()) as src_conn,
                 closing(sqlite3.connect(target)) as dst_conn,
             ):
                 src_conn.backup(dst_conn)
@@ -282,7 +338,7 @@ class Database:
 
     def get_auto_clear_timer(self) -> int:
         """Zwraca czas (w sekundach) auto-czyszczenia schowka (0 = ręcznie)."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT auto_clear_timer FROM settings WHERE id = 1")
             row = cursor.fetchone()
@@ -291,7 +347,7 @@ class Database:
 
     def update_auto_clear_timer(self, seconds: int) -> None:
         """Aktualizuje czas automatycznego czyszczenia schowka."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute(
                 "UPDATE settings SET auto_clear_timer = ? WHERE id = 1",
@@ -301,19 +357,16 @@ class Database:
 
     def if_valve_empty(self) -> bool:
         """Sprawdza czy tablica valve jest pusta"""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             out = cursor.execute("SELECT 1 FROM vault LIMIT 1").fetchone()
 
         conn.close()
-        if out is None:
-            return True
-        else:
-            return None
+        return out is None
 
     def get_setting_dead_man_switch(self) -> bool:
         """Zwraca ustawienie dead_man_switch (jeśli włączone - True)"""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             out = cursor.execute(
                 "SELECT dead_man_switch FROM settings WHERE id=1"
@@ -324,7 +377,7 @@ class Database:
 
     def get_setting_clipboard_timeout(self) -> bool:
         """Zwraca ustawienie clipboard_timeout (jeśli inne niz 0 - True)"""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
             out = cursor.execute(
                 "SELECT auto_clear_timer FROM settings WHERE id=1"
@@ -334,7 +387,7 @@ class Database:
         return bool(out[0])
 
     def update_setting_dead_man_switch(self, sett: bool) -> None:
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             cursor = conn.cursor()
 
             if sett:
@@ -373,19 +426,43 @@ class Database:
                     "SELECT auth_salt, auth_hash, enc_salt FROM master_secrets WHERE id = 1"
                 )
                 row = cursor.fetchone()
-                return (row[0], row[1], row[2]) if row else None
-        except sqlite3.Error:
+                if row is None or any(not isinstance(value, bytes) for value in row):
+                    return None
+                return row
+        except (sqlite3.Error, OSError):
             return None
 
-    def restore_from_backup(self, backup_path: str | Path) -> bool:
-        """Nadpisuje aktywną bazę danych plikiem kopii zapasowej."""
+    def restore_from_backup(
+        self,
+        backup_path: str | Path,
+        *,
+        expected_credentials: tuple[bytes, bytes, bytes] | None = None,
+    ) -> bool:
+        """Przywraca spójny obraz bazy za pomocą API SQLite."""
         try:
-            source = Path(backup_path).expanduser().resolve()
-            target = Path(self.db_path).resolve()
-            if source == target:
+            source = Path(backup_path).expanduser().resolve(strict=True)
+            if self._memory_uri is None and source.samefile(self.db_path):
                 return False
-            shutil.copy2(source, target)
+            uri = f"{source.as_uri()}?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True)) as src_conn:
+                src_conn.execute("BEGIN")
+                credentials = src_conn.execute(
+                    "SELECT auth_salt, auth_hash, enc_salt FROM master_secrets WHERE id = 1"
+                ).fetchone()
+                if credentials is None or any(not isinstance(value, bytes) for value in credentials):
+                    return False
+                if expected_credentials is not None and credentials != expected_credentials:
+                    return False
+                src_conn.execute(
+                    "SELECT id, service, login, encrypted_password FROM vault LIMIT 0"
+                )
+                settings = src_conn.execute(
+                    "SELECT auto_clear_timer, dead_man_switch FROM settings WHERE id = 1"
+                ).fetchone()
+                if settings is None or src_conn.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                    return False
+                with closing(self._connect()) as dst_conn:
+                    src_conn.backup(dst_conn)
             return True
-        except OSError as e:
-            print(f"Błąd kopiowania pliku: {e}")
+        except (sqlite3.Error, OSError):
             return False

@@ -123,27 +123,7 @@ class TerminalUI:
 
     @classmethod
     def show_empty_vault_menu(cls):
-        """
-        1. kopiuj haslo
-        2. pokaz haslo
-        3. edytuj
-        4. usun
-        5. wyszukaj
-        """
-
-        options = [
-            ("[1]", "Dodaj wpis", cls.GREEN),
-            ("[2]", "Kopiuj hasło", cls.GRAY),
-            ("[3]", "Pokaż hasło", cls.GRAY),
-            ("[4]", "Edytuj", cls.GRAY),
-            ("[5]", "Usuń", cls.GRAY),
-            ("[6]", "Wyszukaj", cls.GRAY),
-        ]
-
-        menu = "   ".join(
-            f"{color}{key}{cls.RESET} {label}" for key, label, color in options
-        )
-        print(f"\n{menu}")
+        print(f"\n{cls.GREEN}[1]{cls.RESET} Dodaj wpis")
 
     @classmethod
     def settings_menu(

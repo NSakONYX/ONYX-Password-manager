@@ -2,17 +2,23 @@ import time
 from getpass import getpass
 from pathlib import Path
 
+from cryptography.fernet import InvalidToken
+from pyperclip import PyperclipException
+
 # from src.admin_functions import seed_test_entries
 from onyx_vault.authenticate import handle_auth
 from onyx_vault.clipboard import ClipboardManager
 from onyx_vault.crypto import CryptoEngine
-from onyx_vault.database import Database
+from onyx_vault.database import Database, StaleVaultSessionError
 from onyx_vault.search import SearchEngine
 from onyx_vault.settings_loop import Settings
 from onyx_vault.ui import TerminalUI
 
 
 class OnyxApp:
+    MIN_LOGIN_LENGTH = 3
+    MIN_PASSWORD_LENGTH = 4
+
     def __init__(self, db_path: str | Path | None = None):
         """Inicjalizuje połączenie z bazą danych oraz silnik kryptograficzny."""
         self.db = Database(db_path)
@@ -31,7 +37,11 @@ class OnyxApp:
         # seed_test_entries(self.db, self.crypto)
 
         TerminalUI.clear_screen()
-        self._main_loop()
+        try:
+            self._main_loop()
+        finally:
+            self.crypto.lock_vault()
+            self._clear_clipboard_secret()
 
     def _main_loop(self) -> None:
         """Obsługuje główną pętlę nawigacji aplikacji."""
@@ -45,7 +55,6 @@ class OnyxApp:
                 case "2":
                     self.settings.run()
                 case "3":
-                    self.crypto.lock_vault()
                     TerminalUI.clear_screen()
                     TerminalUI.show_info("ᴢᴀᴍʏᴋᴀɴɪᴇ sᴋᴀʀʙᴄᴀ...")
                     TerminalUI.wait(2)
@@ -99,7 +108,7 @@ class OnyxApp:
             entries = self.db.get_all_services()
             TerminalUI.show_entries(entries)
 
-            if not self.db.if_valve_empty():
+            if entries:
                 TerminalUI.show_vault_menu()
                 option = input(
                     f"{TerminalUI.GRAY}Naciśnij Enter, aby cofnąć lub wybierz: {TerminalUI.RESET}"
@@ -110,6 +119,10 @@ class OnyxApp:
                 option = input(
                     f"{TerminalUI.RED}BRAK WPISÓW!{TerminalUI.GRAY} Dodaj wpis (1) lub wyjdź klikając ENTER: {TerminalUI.RESET}"
                 ).strip()
+                if option not in ("1", ""):
+                    TerminalUI.show_error("Nieprawidłowa opcja.")
+                    TerminalUI.pause()
+                    continue
 
             match option:
                 case "1":
@@ -134,21 +147,31 @@ class OnyxApp:
     def _user_add_entry(self) -> None:
         TerminalUI.clear_screen()
 
-        service_name = input("Podaj nazwę serwisu/usługi: ")
-        login = input("Podaj login do serwisu: ")
+        service_name = input("Podaj nazwę serwisu/usługi (Enter aby anulować): ").strip()
+        if not service_name:
+            return
+        login = input("Podaj login do serwisu (Enter aby anulować): ").strip()
+        if not login:
+            return
+        if len(login) < self.MIN_LOGIN_LENGTH:
+            TerminalUI.show_error(f"Login musi mieć co najmniej {self.MIN_LOGIN_LENGTH} znaki.")
+            TerminalUI.pause()
+            return
 
         while True:
             TerminalUI.clear_screen()
             print(
                 f"{TerminalUI.GRAY}Nazwa serwisu: {TerminalUI.RESET}{service_name}{TerminalUI.GRAY}, login: {TerminalUI.RESET}{login} {TerminalUI.RESET}"
             )
-            passwd_decrypted = getpass("Podaj hasło: ")
+            passwd_decrypted = getpass("Podaj hasło (Enter aby anulować): ")
+            if not passwd_decrypted:
+                return
             passwd_check = getpass("Powtórz hasło: ")
 
-            if len(passwd_decrypted) < 4:
+            if len(passwd_decrypted) < self.MIN_PASSWORD_LENGTH:
                 TerminalUI.clear_screen()
                 TerminalUI.show_error(
-                    f"Hasło jest za krótkie! Musi mieć{TerminalUI.RED} minimum 4 {TerminalUI.RESET}znaki!"
+                    f"Hasło musi mieć co najmniej {self.MIN_PASSWORD_LENGTH} znaki."
                 )
                 continue
 
@@ -163,11 +186,19 @@ class OnyxApp:
 
         password = self.crypto.encrypt_data(passwd_decrypted)
 
-        out = self.db.add_entry(service_name, login, password)
+        try:
+            out = self.db.add_entry(
+                service_name, login, password,
+                expected_credentials=self.crypto.authenticated_credentials,
+            )
+        except StaleVaultSessionError:
+            self._show_stale_session_error()
+            return
 
         if not out:
-            TerminalUI.show_error("Błąd zapisu wpisu! Sprawdz baze danych.")
-            TerminalUI.wait(2)
+            TerminalUI.show_error("Wpis z tym serwisem i loginem już istnieje.")
+            TerminalUI.pause()
+            return
 
         TerminalUI.clear_screen()
         TerminalUI.show_success("Prawidłowo zapisano wpis w bazie!")
@@ -180,12 +211,35 @@ class OnyxApp:
         if not chosen_id:
             return None
 
-        if not chosen_id.isdigit():
-            TerminalUI.show_error("ID musi być liczbą.")
+        try:
+            entry_id = int(chosen_id) if chosen_id.isdecimal() else 0
+        except ValueError:
+            entry_id = 0
+        if 1 <= entry_id <= 2**63 - 1:
+            return entry_id
+        TerminalUI.show_error("Podaj poprawny dodatni numer ID.")
+        TerminalUI.pause()
+        return None
+
+    @staticmethod
+    def _show_stale_session_error() -> None:
+        TerminalUI.show_error("Skarbiec zmienił się w innej sesji. Zaloguj się ponownie.")
+        TerminalUI.pause()
+
+    @staticmethod
+    def _clear_clipboard_secret() -> None:
+        try:
+            ClipboardManager.clear_secret()
+        except PyperclipException:
+            TerminalUI.show_error("Nie udało się wyczyścić schowka.")
+
+    def _decrypt_password(self, encrypted_password: bytes) -> str | None:
+        try:
+            return self.crypto.decrypt_data(encrypted_password)
+        except (InvalidToken, TypeError, UnicodeDecodeError):
+            TerminalUI.show_error("Nie udało się odszyfrować hasła. Sprawdź wpis lub zaloguj się ponownie.")
             TerminalUI.pause()
             return None
-
-        return int(chosen_id)
 
     def _copy_password(self, entries: list) -> None:
         """Odszyfrowuje wybrane hasło, kopiuje je do schowka i czyści ręcznie lub po czasie."""
@@ -208,23 +262,30 @@ class OnyxApp:
             TerminalUI.pause()
             return
 
-        decrypted_password = self.crypto.decrypt_data(encrypted_password)
-        ClipboardManager.copy(decrypted_password)
-
+        decrypted_password = self._decrypt_password(encrypted_password)
+        if decrypted_password is None:
+            return
         timer = self.db.get_auto_clear_timer()
+        try:
+            ClipboardManager.copy_secret(decrypted_password, timer)
+        except PyperclipException:
+            TerminalUI.show_error("Nie udało się skopiować hasła do schowka.")
+            TerminalUI.pause()
+            return
         if timer > 0:
-            ClipboardManager.schedule_clear(decrypted_password, timer)
             TerminalUI.show_success(
                 f"Hasło skopiowane do schowka (wyczyści się automatycznie za {timer} s)."
             )
             TerminalUI.pause()
         else:
-            TerminalUI.show_success("Hasło skopiowane do schowka.")
-            TerminalUI.show_info(
-                "Wklej je, a potem naciśnij Enter, aby wyczyścić schowek..."
-            )
-            TerminalUI.pause()
-            ClipboardManager.clear_if_matches(decrypted_password)
+            try:
+                TerminalUI.show_success("Hasło skopiowane do schowka.")
+                TerminalUI.show_info(
+                    "Wklej je, a potem naciśnij Enter, aby wyczyścić schowek..."
+                )
+                TerminalUI.pause()
+            finally:
+                self._clear_clipboard_secret()
 
     def _show_password(self, entries: list) -> None:
         """Wyświetla odszyfrowane hasło w terminalu przez 6 sekund, po czym czyści ekran."""
@@ -245,16 +306,19 @@ class OnyxApp:
             TerminalUI.pause()
             return
 
-        decrypted_password = self.crypto.decrypt_data(encrypted_password)
-        for i in range(6):
+        decrypted_password = self._decrypt_password(encrypted_password)
+        if decrypted_password is None:
+            return
+        try:
+            for i in range(6):
+                TerminalUI.clear_screen()
+                print(
+                    f"\n{TerminalUI.GREEN}Hasło to:  {TerminalUI.GRAY}'{decrypted_password}'"
+                    f"{TerminalUI.RED}  | hasło zniknie za: {6 - i}{TerminalUI.RESET}"
+                )
+                time.sleep(1)
+        finally:
             TerminalUI.clear_screen()
-            print(
-                f"\n{TerminalUI.GREEN}Hasło to:  {TerminalUI.GRAY}'{decrypted_password}'"
-                f"{TerminalUI.RED}  | hasło zniknie za: {6 - i}{TerminalUI.RESET}"
-            )
-            time.sleep(1)
-
-        TerminalUI.clear_screen()
 
     def _edit_entry(self, entries: list) -> None:
         """Pozwala edytować istniejący wpis w skarbcu."""
@@ -302,12 +366,7 @@ class OnyxApp:
                     ).strip()
 
                     if not new_service:
-                        print(
-                            f"{TerminalUI.RED}Nazwa serwisu jest za krótka!{TerminalUI.GRAY} (min. 1 znaki){TerminalUI.RESET}"
-                        )
-                        time.sleep(2)
-                        TerminalUI.clear_screen()
-                        continue
+                        return
 
                     if new_service.lower() == old_service.lower():
                         print(
@@ -351,9 +410,9 @@ class OnyxApp:
                     if not new_login:
                         return
 
-                    if len(new_login) < 3:
+                    if len(new_login) < self.MIN_LOGIN_LENGTH:
                         print(
-                            f"{TerminalUI.RED}Login jest za krótki!{TerminalUI.GRAY} (min. 3 znaki){TerminalUI.RESET}"
+                            f"{TerminalUI.RED}Login musi mieć co najmniej {self.MIN_LOGIN_LENGTH} znaki.{TerminalUI.RESET}"
                         )
                         time.sleep(2)
                         TerminalUI.clear_screen()
@@ -395,9 +454,11 @@ class OnyxApp:
                     break
 
             case "3":
-                decrypted_old_password = self.crypto.decrypt_data(
+                decrypted_old_password = self._decrypt_password(
                     encrypted_old_password
                 )
+                if decrypted_old_password is None:
+                    return
 
                 while True:
                     new_password = getpass(
@@ -407,9 +468,9 @@ class OnyxApp:
                     if not new_password:
                         return
 
-                    if len(new_password) < 5:
+                    if len(new_password) < self.MIN_PASSWORD_LENGTH:
                         print(
-                            f"{TerminalUI.RED}Hasło jest za krótkie!{TerminalUI.GRAY} (min. 5 znaków){TerminalUI.RESET}"
+                            f"{TerminalUI.RED}Hasło musi mieć co najmniej {self.MIN_PASSWORD_LENGTH} znaki.{TerminalUI.RESET}"
                         )
                         time.sleep(2)
                         TerminalUI.clear_screen()
@@ -436,7 +497,14 @@ class OnyxApp:
                         continue
 
                     encrypted_password = self.crypto.encrypt_data(new_password)
-                    self.db.update_password(entry_id, encrypted_password)
+                    try:
+                        self.db.update_password(
+                            entry_id, encrypted_password,
+                            expected_credentials=self.crypto.authenticated_credentials,
+                        )
+                    except StaleVaultSessionError:
+                        self._show_stale_session_error()
+                        return
 
                     TerminalUI.clear_screen()
                     print(
