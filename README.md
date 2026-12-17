@@ -55,6 +55,8 @@ ONYX-Password-manager/
 ├── tests/
 │   ├── test_crypto.py      # Testy jednostkowe warstwy kryptograficznej
 │   └── test_database.py    # Testy jednostkowe operacji na bazie danych
+├── install.ps1             # Automatyczny instalator dla Windows (PowerShell)
+├── install.sh              # Automatyczny instalator dla Linux / macOS
 ├── main.py                 # Wrapper delegujący do onyx_vault.cli:main
 ├── pyproject.toml          # Konfiguracja paczki i skryptu CLI (onyx-vault)
 └── requirements.txt        # Zależności projektu
@@ -85,16 +87,37 @@ vault/
 ### Wymagania wstępne
 - **Python 3.11+**
 - **Rust** (`rustc` oraz `cargo` — instalacja przez [rustup.rs](https://rustup.rs/))
+- **Windows dodatkowo:** Visual Studio Build Tools z zaznaczonym pakietem *Desktop development with C++* (wymagane przez kompilator Rusta)
 
-### Instalacja
+### Szybka instalacja (zalecana)
 
-1. Sklonuj repozytorium:
+1. Sklonuj repozytorium i wejdź do katalogu projektu:
    ```bash
    git clone [https://github.com/NSakONYXk/ONYX-Password-manager.git](https://github.com/NSakONYXk/ONYX-Password-manager.git)
    cd ONYX-Password-manager
    ```
 
-2. Utwórz i aktywuj środowisko wirtualne (`venv`):
+2. Uruchom skrypt instalacyjny (bez aktywowania `venv`):
+
+   **Windows (PowerShell):**
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   ```
+
+   **Linux / macOS:**
+   ```bash
+   chmod +x install.sh
+   ./install.sh
+   ```
+
+Skrypt automatycznie utworzy lokalne `venv`, zainstaluje zależności, skompiluje moduł Rust (`onyx_core`), podepnie paczkę w trybie edytowalnym i wystawi globalną komendę `onyx-vault` w `~/.local/bin`.
+
+3. **Otwórz nowe okno terminala**, aby załadował się zaktualizowany `PATH` (na Linuksie / macOS upewnij się, że `~/.local/bin` jest w zmiennej `PATH`, np. `export PATH="$HOME/.local/bin:$PATH"` w `~/.bashrc` lub `~/.zshrc`).
+
+<details>
+<summary>Instalacja ręczna</summary>
+
+1. Utwórz i aktywuj środowisko wirtualne (`venv`):
    ```bash
    python -m venv venv
    # Linux / macOS:
@@ -103,33 +126,34 @@ vault/
    venv\Scripts\activate
    ```
 
-3. Zainstaluj zależności Pythona (w tym `maturin`):
+2. Zainstaluj zależności Pythona (w tym `maturin`), skompiluj `onyx_core` i zainstaluj paczkę **wewnątrz aktywnego `venv`**:
    ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Skompiluj rozszerzenie Rust (`onyx_core`):
-   ```bash
+   python -m pip install -r requirements.txt
    cd onyx_core
    maturin develop --release
    cd ..
+   python -m pip install -e .
    ```
 
-5. Zainstaluj aplikację jako paczkę w trybie deweloperskim (rejestruje komendę `onyx-vault`):
-   ```bash
-   pip install -e .
-   ```
+3. Wystaw komendę globalnie poza `venv`:
+   - **Linux / macOS:**
+     ```bash
+     mkdir -p ~/.local/bin
+     ln -sf "$VIRTUAL_ENV/bin/onyx-vault" ~/.local/bin/onyx-vault
+     ```
+   - **Windows:** utwórz `%USERPROFILE%\.local\bin\onyx-vault.cmd` z treścią:
+     ```bat
+     @echo off
+     chcp 65001 >nul
+     "C:\pelna\sciezka\do\ONYX-Password-manager\venv\Scripts\onyx-vault.exe" %*
+     ```
+     i dodaj `%USERPROFILE%\.local\bin` do zmiennej środowiskowej użytkownika `Path`.
 
-6. *(Opcjonalnie — Linux / macOS)* Wystaw komendę globalnie bez konieczności aktywowania `venv`:
-   ```bash
-   mkdir -p ~/.local/bin
-   ln -sf "$VIRTUAL_ENV/bin/onyx-vault" ~/.local/bin/onyx-vault
-   ```
-   Upewnij się, że `~/.local/bin` znajduje się w zmiennej `PATH` (np. `export PATH="$HOME/.local/bin:$PATH"` w `~/.bashrc`).
+</details>
 
 ### Użycie
 
-Po instalacji komenda działa z dowolnego katalogu w terminalu:
+Po instalacji komenda działa z dowolnego katalogu w terminalu (bez aktywowania `venv`):
 
 ```bash
 onyx-vault              # Uruchamia interaktywny interfejs TUI
@@ -142,7 +166,7 @@ Alternatywnie, z aktywnym `venv` w katalogu projektu można uruchomić ją przez
 
 ### Testy
 
-Z aktywnym `venv` w głównym katalogu projektu:
+Z głównego katalogu projektu (z aktywnym `venv`):
 
 ```bash
 pytest
